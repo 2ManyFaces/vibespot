@@ -1,5 +1,5 @@
 # Build stage
-FROM php:8.5-fpm-alpine AS builder
+FROM php:8.3-fpm-alpine AS builder
 
 # Install system dependencies needed for compiling PHP extensions
 RUN apk add --no-cache \
@@ -40,7 +40,7 @@ COPY composer.json composer.lock* ./
 RUN composer install --no-dev --no-interaction --no-scripts --prefer-dist --optimize-autoloader
 
 # Production stage
-FROM php:8.5-fpm-alpine
+FROM php:8.3-fpm-alpine
 
 # Install runtime dependencies
 RUN apk add --no-cache \
