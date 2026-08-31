@@ -135,8 +135,3 @@ cp .env.example .env.local
 # Update .env.local with NEXT_PUBLIC_API_URL=http://localhost:8000/api
 npm run dev
 ```
-
----
-
-#   v s p o t
-#   v s p o t
