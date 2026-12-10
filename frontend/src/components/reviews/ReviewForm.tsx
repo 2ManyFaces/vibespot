@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import { useState, useEffect } from 'react';
 import { Star, Send, CheckCircle, Loader2, X } from 'lucide-react';
 import Cookies from 'js-cookie';
@@ -49,8 +50,8 @@ export default function ReviewForm({
     try {
       const token = Cookies.get("auth_token");
       const url = isEditing 
-        ? `http://localhost:8000/api/reviews/${editingReview.id}`
-        : 'http://localhost:8000/api/reviews';
+        ? `${API_URL}/reviews/${editingReview.id}`
+        : `${API_URL}/reviews`;
       
       const res = await fetch(url, {
         method: isEditing ? 'PUT' : 'POST',
@@ -84,7 +85,7 @@ export default function ReviewForm({
 
   if (submitted) {
     return (
-      <div className={`rounded-2xl text-center space-y-3 ${noBackground ? '' : 'p-8'}`} style={noBackground ? {} : { backgroundColor: 'var(--bg-elevated)' }}>
+      <div className={`rounded-2xl text-center space-y-3 ${noBackground ? '' : 'p-8'}`} style={noBackground ? {} : { backgroundColor: 'var(--bg-card)' }}>
         <CheckCircle className="h-12 w-12 text-emerald-400 mx-auto" />
         <h3 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>Thank you!</h3>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Your review has been submitted successfully.</p>
@@ -99,7 +100,7 @@ export default function ReviewForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className={`rounded-2xl space-y-5 ${noBackground ? '' : 'p-6 sm:p-8'}`} style={noBackground ? {} : { backgroundColor: 'var(--bg-elevated)' }}>
+    <form onSubmit={handleSubmit} className={`rounded-2xl space-y-5 ${noBackground ? '' : 'p-5 sm:p-8'}`} style={noBackground ? {} : { backgroundColor: 'var(--bg-card)' }}>
       {!noBackground && <h3 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Write a Review</h3>}
 
       {/* Star Rating */}
@@ -139,7 +140,7 @@ export default function ReviewForm({
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={4}
-          className="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none transition-all focus:ring-2 focus:ring-brand-500/40"
+          className="field resize-none"
           style={{ backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)' }}
           placeholder="Share your experience..."
         />
@@ -147,12 +148,12 @@ export default function ReviewForm({
 
       {error && <p className="text-sm text-red-400 font-medium">{error}</p>}
 
-      <div className="flex gap-3 pt-2">
+      <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
         {isEditing && (
           <button
             type="button"
             onClick={onCancelEdit}
-            className="flex-1 surface border border-[var(--border)] hover:bg-[var(--bg-default)] text-[var(--text-primary)] px-6 py-3.5 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2"
+            className="flex-1 surface border border-[var(--border)] hover:bg-[var(--bg-default)] text-[var(--text-primary)] px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2"
           >
             <X className="h-4 w-4" /> Cancel
           </button>
@@ -160,8 +161,8 @@ export default function ReviewForm({
         <button
           type="submit"
           disabled={submitting}
-          className={`flex-[2] bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white px-6 py-3.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${isEditing ? 'flex-[2]' : 'w-full'}`}
-          style={{ boxShadow: '0 0 20px rgba(124,58,237,0.3)' }}
+          className={`bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${isEditing ? 'sm:flex-[2]' : 'w-full'}`}
+          
         >
           {submitting ? (
             <><Loader2 className="h-4 w-4 animate-spin" /> {isEditing ? 'Updating...' : 'Submitting...'}</>

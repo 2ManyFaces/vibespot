@@ -36,12 +36,12 @@ export default function CategorySlider({ category, places }: { category: string,
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-baseline gap-3">
         <h2 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
           {category}
         </h2>
-        <span className="text-xs font-semibold px-2 py-1 rounded-md bg-brand-500/10 text-brand-500">
-          {places.length}
+        <span className="text-sm tabular-nums" style={{ color: 'var(--text-muted)' }}>
+          {places.length} {places.length === 1 ? 'place' : 'places'}
         </span>
       </div>
 
@@ -49,7 +49,7 @@ export default function CategorySlider({ category, places }: { category: string,
         {showLeft && (
           <button
             onClick={() => scroll("left")}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 p-2 rounded-full shadow-lg opacity-0 group-hover/slider:opacity-100 transition-opacity bg-brand-500 text-white hover:bg-brand-600 hover:scale-110"
+            className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center rounded-full border shadow-md opacity-0 group-hover/slider:opacity-100 focus-visible:opacity-100 hover:border-[var(--accent-brand)] lg:-translate-x-3 lg:left-0" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--text-primary)', transition: 'opacity 160ms var(--ease-out), border-color 160ms var(--ease-out)' }}
             aria-label="Scroll left"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -59,7 +59,7 @@ export default function CategorySlider({ category, places }: { category: string,
         {showRight && (
           <button
             onClick={() => scroll("right")}
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 p-2 rounded-full shadow-lg opacity-0 group-hover/slider:opacity-100 transition-opacity bg-brand-500 text-white hover:bg-brand-600 hover:scale-110"
+            className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center rounded-full border shadow-md opacity-0 group-hover/slider:opacity-100 focus-visible:opacity-100 hover:border-[var(--accent-brand)] lg:translate-x-3 lg:right-0" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--text-primary)', transition: 'opacity 160ms var(--ease-out), border-color 160ms var(--ease-out)' }}
             aria-label="Scroll right"
           >
             <ChevronRight className="h-5 w-5" />
@@ -69,12 +69,12 @@ export default function CategorySlider({ category, places }: { category: string,
         <div
           ref={scrollContainerRef}
           onScroll={checkScroll}
-          className="flex gap-6 overflow-x-auto pb-4 hide-scrollbar snap-x snap-mandatory"
+          className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 hide-scrollbar snap-x snap-mandatory"
         >
           {places.map((place: any) => (
             <div 
               key={place.id} 
-              className="flex-none snap-start w-full sm:w-[calc(50%-12px)] xl:w-[calc(33.3333%-16px)]"
+              className="flex-none snap-start w-[84%] sm:w-[calc(50%-12px)] lg:w-[calc(33.3333%-16px)]"
             >
               <PlaceCard place={place} />
             </div>

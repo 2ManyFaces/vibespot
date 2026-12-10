@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
@@ -28,7 +29,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const res = await fetch("http://localhost:8000/api/auth/register", {
+      const res = await fetch(`${API_URL}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
@@ -43,7 +44,7 @@ export default function RegisterPage() {
 
       if (res.ok) {
         login(data.data.token, data.data.user, "user");
-        router.push("/");
+        router.push("/dashboard");
       } else {
         setError(data.message || "Registration failed. Check your details.");
       }
@@ -55,22 +56,20 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 my-10">
-      <div className="w-full max-w-md p-8 rounded-2xl surface-elevated border border-[var(--border)] relative overflow-hidden">
-        {/* Glow effect */}
-        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-brand-600 to-brand-400"></div>
+    <div className="mx-auto flex min-h-[80vh] items-center justify-center px-4 py-8 sm:py-12">
+      <div className="w-full max-w-md rounded-2xl sm:rounded-3xl border p-6 sm:p-10" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-card)' }}>
 
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-extrabold tracking-tight mb-2 text-gradient">Create Account</h1>
+        <div className="mb-6 sm:mb-8 space-y-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Create Account</h1>
           <p className="text-[var(--text-muted)] font-medium text-sm">Join the VibeSpot community today.</p>
         </div>
 
         <div className="flex flex-col gap-4 mb-6">
           <a
-            href="http://localhost:8000/api/auth/google/redirect"
-            className="w-full bg-[#4285F4] hover:bg-[#357ae8] text-white px-6 py-3.5 rounded-xl text-sm font-bold transition-all duration-300 shadow-md flex items-center justify-center gap-3 group"
+            href={`${API_URL}/auth/google/redirect`}
+            className="btn-ghost w-full gap-3"
           >
-            <div className="bg-white p-1 rounded-full">
+            <div className="flex">
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
                 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
@@ -84,12 +83,18 @@ export default function RegisterPage() {
 
         <div className="relative mb-6">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-[var(--border)]"></div>
+            <div className="w-full border-t" style={{ borderColor: 'var(--border)' }}></div>
           </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-[var(--bg-elevated)] px-2 text-[var(--text-muted)] font-medium">Or register with email</span>
+          <div className="relative flex justify-center text-sm">
+            <span className="bg-[var(--bg-card)] px-3 text-[var(--text-muted)] font-medium">Or register with email</span>
           </div>
         </div>
+
+        {error && (
+          <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-bold">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleRegister} className="space-y-5">
           <div className="space-y-2">
@@ -99,7 +104,7 @@ export default function RegisterPage() {
               required
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all focus:ring-2 focus:ring-brand-500/40 surface border border-[var(--border)] focus:border-brand-500/50"
+              className="field"
               placeholder="How should we call you?"
             />
           </div>
@@ -111,7 +116,7 @@ export default function RegisterPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all focus:ring-2 focus:ring-brand-500/40 surface border border-[var(--border)] focus:border-brand-500/50"
+              className="field"
               placeholder="you@example.com"
             />
           </div>
@@ -124,7 +129,7 @@ export default function RegisterPage() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all focus:ring-2 focus:ring-brand-500/40 surface border border-[var(--border)] focus:border-brand-500/50"
+              className="field"
               placeholder="Min 8 characters"
             />
           </div>
@@ -136,7 +141,7 @@ export default function RegisterPage() {
               required
               value={passwordConfirmation}
               onChange={(e) => setPasswordConfirmation(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all focus:ring-2 focus:ring-brand-500/40 surface border border-[var(--border)] focus:border-brand-500/50"
+              className="field"
               placeholder="Repeat password"
             />
           </div>
@@ -144,7 +149,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full mt-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white px-6 py-3.5 rounded-xl text-sm font-bold transition-all duration-300 shadow-[0_0_20px_rgba(124,58,237,0.3)] hover:shadow-[0_0_25px_rgba(124,58,237,0.4)] flex items-center justify-center gap-2"
+            className="btn-primary mt-2 w-full"
           >
             {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Complete Registration"}
           </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import { useState, useEffect } from 'react';
 import { Star } from 'lucide-react';
 
@@ -18,7 +19,7 @@ export default function VenueStats({ placeId, eventId, initialRating, initialTot
     try {
       const type = placeId ? 'places' : 'events';
       const id = placeId || eventId;
-      const res = await fetch(`http://localhost:8000/api/${type}/${id}`, { cache: 'no-store' });
+      const res = await fetch(`${API_URL}/${type}/${id}`, { cache: 'no-store' });
       if (res.ok) {
         const result = await res.json();
         setRating(parseFloat(result.data.average_rating));
@@ -39,12 +40,12 @@ export default function VenueStats({ placeId, eventId, initialRating, initialTot
   }, [placeId, eventId]);
 
   return (
-    <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl backdrop-blur-md" style={{ backgroundColor: 'var(--bg-elevated)' }}>
-      <Star className="h-5 w-5 text-amber-400 fill-amber-400" />
-      <span className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+    <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl backdrop-blur-md whitespace-nowrap" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+      <Star className="h-4 w-4 sm:h-5 sm:w-5 text-amber-400 fill-amber-400 shrink-0" />
+      <span className="text-base sm:text-xl font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
         {isNaN(rating) || rating === 0 ? '—' : rating.toFixed(1)}
       </span>
-      <span className="text-sm" style={{ color: 'var(--text-muted)' }}>
+      <span className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
         ({totalReviews} reviews)
       </span>
     </div>

@@ -18,36 +18,43 @@
 /* ─── DARK MODE (default) ─── */
 :root {
   color-scheme: dark;
-  --bg-page: #09090b;
-  --bg-card: #111115;
-  --bg-elevated: #18181c;
-  --border: rgba(255, 255, 255, 0.1);
+  --bg-page: #080c14;
+  --bg-card: #0e1420;
+  --bg-elevated: #161e2e;
+  --border: rgba(148, 197, 255, 0.10);
+  --bg-raised: #1c2639;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --border-hover: rgba(14, 165, 233, 0.35);
   /* Updated to Blue 500 */
   --text-primary: #f1f5f9;
-  --text-muted: #71717a;
-  --nav-bg: #09090b;
+  --text-muted: #7c8aa3;
+  --nav-bg: #080c14;
   --accent-brand: #0ea5e9;
   --accent-brand-glow: rgba(14, 165, 233, 0.15);
-  --input-bg: #111115;
+  --input-bg: #0a1019;
   --bg-card-tint: #0f172a;
+  --wash-blue: 20%; --wash-rose: 7%; --wash-foot: 9%;
 }
 
 /* ─── LIGHT MODE ─── */
 .light {
   color-scheme: light;
-  --bg-page: #f8f9fb;
+  --bg-page: #f7faff;
   --bg-card: #ffffff;
-  --bg-elevated: #f1f3f7;
-  --border: rgba(0, 0, 0, 0.06);
+  --bg-elevated: #dce8f7;
+  --border: rgba(0, 0, 0, 0.08);
+  --bg-raised: #ffffff;
   --border-hover: rgba(2, 132, 199, 0.25);
   /* Updated to Blue 600 */
   --text-primary: #0f0f14;
-  --text-muted: #64748b;
-  --nav-bg: #ffffff;
+  --text-muted: #5b6b84;
+  --nav-bg: #f2f7fd;
   --accent-brand: #0284c7;
   --accent-brand-glow: rgba(2, 132, 199, 0.08);
   --input-bg: #f8f9fb;
+  --wash-blue: 34%; --wash-rose: 13%; --wash-foot: 16%;
 }
 
 /* ─── Admin Scoped Theme (Red) ─── */
@@ -78,99 +85,76 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
-  font-family: 'Trip Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   transition: background-color 0.25s ease, color 0.15s ease;
   -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(ellipse 70% 100% at 12% 0%, color-mix(in srgb, var(--accent-brand) var(--wash-blue), transparent), transparent 70%),
+    radial-gradient(ellipse 45% 80% at 96% 4%, color-mix(in srgb, var(--color-accent) var(--wash-rose), transparent), transparent 70%),
+    radial-gradient(ellipse 60% 100% at 50% 100%, color-mix(in srgb, var(--accent-brand) var(--wash-foot), transparent), transparent 75%);
+  background-size: 100% 760px, 100% 640px, 100% 720px;
+  background-position: top left, top left, bottom left;
+  background-repeat: no-repeat;
 }
 
-/* ─── Utilities ─── */
-.nav-glass {
-  background-color: var(--nav-bg);
-  border-bottom: 1px solid var(--border);
-  /* removed backdrop-filter to emphasize non-transparency */
-}
+h1, h2, h3, .font-display { font-family: var(--font-display), var(--font-body), sans-serif; letter-spacing: -0.02em; }
 
+/* Staggered entrance */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .7s cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none !important; } }
+
+/* ─── Surfaces ─── */
 .surface {
   background-color: var(--bg-card);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border);
-}
-
-:root:not(.light) .surface {
-  border-color: rgba(14, 165, 233, 0.1);
 }
 
 .surface-elevated {
   background-color: var(--bg-elevated);
-  border-radius: 1.25rem;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border);
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-:root:not(.light) .surface-elevated {
-  border-color: rgba(14, 165, 233, 0.25);
-  background-image: linear-gradient(to bottom right, var(--bg-elevated), var(--bg-card-tint));
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 4px 10px -2px rgba(14, 165, 233, 0.1);
-}
-
-/* Card with smooth hover */
-.vcard {
-  background-color: var(--bg-card);
-  border-radius: 1.25rem;
-  overflow: hidden;
-  border: 2px solid var(--border);
-  transition: transform 0.3s cubic-bezier(.22, .61, .36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
-}
-
-:root:not(.light) .vcard {
-  border-color: rgba(14, 165, 233, 0.25);
-  background-image: linear-gradient(to bottom, var(--bg-card), var(--bg-card-tint));
-}
-
-.vcard:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(14, 165, 233, 0.12);
-}
-
-.light .vcard:hover {
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.10), 0 0 0 1px rgba(2, 132, 199, 0.15);
-}
-
-.text-gradient {
-  background: linear-gradient(135deg, #38bdf8 0%, #0369a1 100%);
-  /* Blue gradient */
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.light .text-gradient {
-  background: linear-gradient(135deg, #0284c7 0%, #075985 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
 /* Prose for blog body content */
+.blog-prose {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
 .blog-prose h2 {
-  font-size: 1.35rem;
+  font-size: clamp(1.2rem, 3vw, 1.45rem);
   font-weight: 700;
-  margin-top: 2.5rem;
+  margin-top: 2rem;
   margin-bottom: 0.75rem;
   color: var(--text-primary);
   letter-spacing: -0.01em;
 }
 
 .blog-prose p {
-  margin-bottom: 1.25rem;
-  line-height: 1.85;
+  margin-bottom: 1.15rem;
+  line-height: 1.8;
+  font-size: clamp(0.95rem, 1.8vw, 1.05rem);
   color: var(--text-muted);
+}
+
+.blog-prose img,
+.blog-prose video,
+.blog-prose iframe {
+  max-width: 100%;
+  height: auto;
 }
 
 .blog-prose strong {
@@ -178,28 +162,16 @@ body {
   font-weight: 600;
 }
 
-/* ─── Empty State ─── */
-.empty-state {
-  background-color: var(--bg-card);
-  border-radius: 1.25rem;
-}
-
 /* ─── Admin Utilities ─── */
 .admin-card {
   background-color: var(--bg-elevated);
-  border-radius: 1.25rem;
-  border: 2px solid var(--border);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-:root:not(.light) .admin-card {
-  border-color: rgba(14, 165, 233, 0.2);
-  background-image: linear-gradient(to bottom right, var(--bg-elevated), var(--bg-card-tint));
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+  transition: border-color 0.2s var(--ease-out);
 }
 
 .admin-card:hover {
-  border-color: var(--accent-blue);
-  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.4), 0 0 20px -5px var(--accent-blue-glow);
+  border-color: var(--accent-brand);
 }
 
 .search-input {
@@ -209,146 +181,17 @@ body {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
   background-color: var(--input-bg);
-  border: 2px solid var(--border);
-  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   font-size: 0.875rem;
   line-height: 1.25rem;
   color: var(--text-primary);
   outline: none;
-  transition: all 0.2s ease;
-}
-
-:root:not(.light) .search-input {
-  border-color: rgba(14, 165, 233, 0.25);
+  transition: border-color 0.2s ease;
 }
 
 .search-input:focus {
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 3px var(--accent-blue-glow);
-}
-
-.filters-panel {
-  background-color: var(--bg-card);
-  border-radius: 1.25rem;
-  border: 1px solid var(--border);
-  transition: all 0.3s ease;
-}
-
-:root:not(.light) .filters-panel {
-  border-color: rgba(14, 165, 233, 0.2);
-  background-image: linear-gradient(to bottom, var(--bg-card), var(--bg-card-tint));
-}
-
-/* ─── Animations ─── */
-@keyframes breathe {
-
-  0%,
-  100% {
-    border-color: var(--accent-brand-glow);
-    box-shadow: 0 0 5px rgba(14, 165, 233, 0.05);
-  }
-
-  50% {
-    border-color: var(--accent-brand);
-    box-shadow: 0 0 15px var(--accent-brand-glow);
-  }
-}
-
-.animate-breathe {
-  animation: breathe 4s ease-in-out infinite;
-}
-
-@keyframes wiggle {
-
-  0%,
-  100% {
-    transform: rotate(-5deg);
-  }
-
-  50% {
-    transform: rotate(5deg);
-  }
-}
-
-.animate-wiggle {
-  display: inline-block;
-  animation: wiggle 0.3s ease-in-out infinite;
-}
-
-@keyframes orbit {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes reverse-orbit {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-.animate-orbit {
-  animation: orbit 60s linear infinite;
-}
-
-.animate-reverse-orbit {
-  animation: reverse-orbit 60s linear infinite;
-}
-
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0) translateX(0);
-  }
-
-  25% {
-    transform: translateY(-5px) translateX(2px);
-  }
-
-  50% {
-    transform: translateY(-10px) translateX(-2px);
-  }
-
-  75% {
-    transform: translateY(-5px) translateX(-4px);
-  }
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-float-delayed {
-  animation: float 8s ease-in-out infinite -2s;
-}
-
-.animate-float-slow {
-  animation: float 10s ease-in-out infinite -4s;
-}
-
-@keyframes blink {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0;
-  }
-}
-
-.animate-blink {
-  animation: blink 1.4s step-end infinite;
+  border-color: var(--accent-brand);
 }
 
 /* ─── Custom Form Elements ─── */
@@ -394,3 +237,74 @@ select option {
 
 .custom-scrollbar::-webkit-scrollbar { width: 5px; }
 .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--accent-brand); border-radius: 10px; }
+
+/* ─── Hallmark polish: states, balance, selection ─── */
+h1, h2, h3 { text-wrap: balance; }
+::selection { background: var(--accent-brand); color: var(--bg-page); }
+button:active { transform: scale(0.97); }
+:focus-visible { outline: 2px solid var(--accent-brand); outline-offset: 2px; transition: none; }
+
+/* Interface-design: numbers, body wrap */
+p, li, figcaption { text-wrap: pretty; }
+.tabular, .stat-num { font-variant-numeric: tabular-nums; }
+
+/* ─── Shared form + button primitives ─── */
+.field {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  outline: none;
+  transition: border-color 160ms var(--ease-out);
+}
+.field::placeholder { color: var(--text-muted); }
+.field:focus { border-color: var(--accent-brand); }
+.field:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.75rem 1.5rem; border-radius: 9999px;
+  background-color: var(--color-brand-600); color: #ffffff;
+  font-weight: 600; font-size: 0.9375rem;
+  transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.btn-ghost:hover { border-color: var(--accent-brand); color: var(--accent-brand); }
+.btn-primary:hover { background-color: var(--color-brand-500); }
+.btn-primary:active { transform: scale(0.97); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.75rem 1.5rem; border-radius: 9999px;
+  border: 1px solid var(--border); color: var(--text-primary);
+  font-weight: 500; font-size: 0.9375rem;
+  transition: border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.btn-ghost:hover { border-color: var(--accent-brand); }
+.btn-ghost:active { transform: scale(0.97); }
+
+/* Light mode: cards are white on a tinted page, so give every card surface a
+   soft edge + lift instead of a hard border. */
+.light .admin-card,
+.light .surface,
+.light .surface-elevated,
+.light [style*="var(--bg-card)"],
+.light [class*="bg-[var(--bg-card)]"] {
+  box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.12), 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -10px rgba(2, 132, 199, 0.22);
+}
+
+/* Light mode: a centred, symmetric "sky" that fades down from the top, with a
+   soft warm-to-blue lift at the foot. Nothing projects from one side. */
+.light body {
+  background-image:
+    radial-gradient(ellipse 50% 34% at 50% 0%, rgba(255, 255, 255, 0.7), transparent 72%),
+    linear-gradient(to bottom, #bcdcf8 0, #d6e9fb 170px, #ebf4fd 330px, rgba(247, 250, 255, 0) 520px),
+    radial-gradient(ellipse 70% 100% at 50% 100%, color-mix(in srgb, #7dd3fc 18%, transparent), transparent 72%),
+    radial-gradient(ellipse 40% 70% at 50% 100%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 75%);
+  background-size: 100% 440px, 100% 520px, 100% 700px, 100% 520px;
+  background-position: top center, top left, bottom center, bottom center;
+  background-repeat: no-repeat;
+}

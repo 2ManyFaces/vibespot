@@ -13,27 +13,15 @@ class WishlistController extends Controller
 {
     public function index(Request $request)
     {
-        $user = $request->user();
-        
-        $places = WishlistItem::where('user_id', $user->id)
-            ->whereNotNull('place_id')
-            ->whereHas('place')
-            ->with('place')
-            ->get()
-            ->pluck('place');
-            
-        $events = WishlistItem::where('user_id', $user->id)
-            ->whereNotNull('event_id')
-            ->whereHas('event')
-            ->with('event')
-            ->get()
-            ->pluck('event');
+        $items = WishlistItem::where('user_id', $request->user()->id)
+            ->with(['place', 'event'])
+            ->get();
 
         return response()->json([
             'status' => 'success',
             'data' => [
-                'places' => $places,
-                'events' => $events
+                'places' => $items->pluck('place')->filter()->values(),
+                'events' => $items->pluck('event')->filter()->values(),
             ]
         ]);
     }
@@ -44,8 +32,8 @@ class WishlistController extends Controller
     public function toggle(Request $request)
     {
         $request->validate([
-            'place_id' => 'nullable|exists:places,id',
-            'event_id' => 'nullable|exists:events,id',
+            'place_id' => 'nullable|required_without:event_id|exists:places,id',
+            'event_id' => 'nullable|required_without:place_id|exists:events,id',
         ]);
 
         $user = $request->user();
@@ -76,7 +64,7 @@ class WishlistController extends Controller
 
             // Trigger Notification
             $title = $placeId ? 'Place Wishlisted!' : 'Event Wishlisted!';
-            $name = $placeId ? Place::find($placeId)->name : Event::find($eventId)->title;
+            $name = $placeId ? Place::whereKey($placeId)->value('name') : Event::whereKey($eventId)->value('title');
             \App\Models\Notification::create([
                 'user_id' => $user->id,
                 'type' => 'wishlist',
@@ -98,23 +86,15 @@ class WishlistController extends Controller
 
     public function ids(Request $request)
     {
-        $user = $request->user();
-        
-        $placeIds = WishlistItem::where('user_id', $user->id)
-            ->whereNotNull('place_id')
-            ->whereHas('place')
-            ->pluck('place_id');
-            
-        $eventIds = WishlistItem::where('user_id', $user->id)
-            ->whereNotNull('event_id')
-            ->whereHas('event')
-            ->pluck('event_id');
+        $items = WishlistItem::where('user_id', $request->user()->id)
+            ->where(fn ($q) => $q->whereHas('place')->orWhereHas('event'))
+            ->get(['place_id', 'event_id']);
 
         return response()->json([
             'status' => 'success',
             'data' => [
-                'places' => $placeIds,
-                'events' => $eventIds
+                'places' => $items->pluck('place_id')->filter()->values(),
+                'events' => $items->pluck('event_id')->filter()->values(),
             ]
         ]);
     }

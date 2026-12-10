@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import { useState, useEffect } from "react";
 import Cookies from "js-cookie";
 import {
@@ -11,7 +12,8 @@ import {
   Loader2,
   CheckCircle,
   XCircle,
-  Eye
+  Eye,
+  X
 } from "lucide-react";
 import Link from "next/link";
 import TablePagination from "@/components/admin/TablePagination";
@@ -54,7 +56,7 @@ export default function AdminPlacesPage() {
     setLoading(true);
     const token = Cookies.get('auth_token');
     try {
-      const res = await fetch("http://localhost:8000/api/admin/places", {
+      const res = await fetch(`${API_URL}/admin/places`, {
         headers: {
           "Authorization": `Bearer ${token}`,
           "Accept": "application/json"
@@ -84,8 +86,8 @@ export default function AdminPlacesPage() {
     const token = Cookies.get('auth_token');
     const method = formData.id ? 'PUT' : 'POST';
     const url = formData.id
-      ? `http://localhost:8000/api/admin/places/${formData.id}`
-      : "http://localhost:8000/api/admin/places";
+      ? `${API_URL}/admin/places/${formData.id}`
+      : `${API_URL}/admin/places`;
 
     try {
       const res = await fetch(url, {
@@ -113,7 +115,7 @@ export default function AdminPlacesPage() {
     if (!confirm("Are you sure you want to delete this place?")) return;
     const token = Cookies.get('auth_token');
     try {
-      const res = await fetch(`http://localhost:8000/api/admin/places/${id}`, {
+      const res = await fetch(`${API_URL}/admin/places/${id}`, {
         method: 'DELETE',
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -180,11 +182,11 @@ export default function AdminPlacesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Header Actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4 w-full sm:w-auto">
-          <div className="relative w-full sm:w-80">
+      <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:flex-initial">
+          <div className="relative w-full sm:w-72 lg:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -195,7 +197,7 @@ export default function AdminPlacesPage() {
             />
           </div>
           <select
-            className="bg-[var(--bg-elevated)] border border-[var(--border)] rounded-xl px-4 py-2 text-sm outline-none font-bold"
+            className="w-full sm:w-auto bg-[var(--bg-elevated)] border border-[var(--border)] rounded-xl px-4 py-2 text-sm outline-none font-bold"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
           >
@@ -205,27 +207,93 @@ export default function AdminPlacesPage() {
         </div>
         <button
           onClick={() => openForm()}
-          className="flex items-center gap-2 px-5 py-2.5 bg-red-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-red-500/20 hover:bg-red-600 transition-all uppercase tracking-widest"
+          className="flex w-full sm:w-auto items-center justify-center gap-2 px-5 py-2.5 bg-red-500 text-white rounded-xl font-bold text-sm hover:bg-red-600 transition-all shrink-0"
         >
           <Plus className="h-4 w-4" /> Add New Place
         </button>
       </div>
 
-      {/* Table Section */}
+      {/* Table / Cards Section */}
       <div className="admin-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-[var(--border)]">
+          {loading ? (
+            Array(4).fill(0).map((_, i) => (
+              <div key={i} className="p-4 animate-pulse space-y-3">
+                <div className="h-5 bg-[var(--bg-default)] rounded w-2/3" />
+                <div className="h-4 bg-[var(--bg-default)] rounded w-1/2" />
+              </div>
+            ))
+          ) : filteredPlaces.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-[var(--text-muted)]">No places found matching your search.</div>
+          ) : (
+            paginatedPlaces.map((place: any) => (
+              <div key={place.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold text-[var(--text-primary)] truncate">{place.name}</div>
+                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                      <span className="font-mono">#{place.id}</span> · {place.category} · {place.area_name}
+                    </div>
+                  </div>
+                  {place.is_published ? (
+                    <span className="shrink-0 inline-flex items-center gap-1 text-emerald-500 text-xs font-bold">
+                      <CheckCircle className="h-3.5 w-3.5" /> Published
+                    </span>
+                  ) : (
+                    <span className="shrink-0 inline-flex items-center gap-1 text-amber-500 text-xs font-bold">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Draft
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-xs text-[var(--text-muted)]">
+                    {new Date(place.created_at).toLocaleDateString()}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/places/${place.id}`}
+                      target="_blank"
+                      aria-label="View place"
+                      className="p-2 h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-blue-500 hover:bg-blue-500/10 transition-all"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Link>
+                    <button
+                      onClick={() => openForm(place)}
+                      aria-label="Edit place"
+                      className="p-2 h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-emerald-500 hover:bg-emerald-500/10 transition-all"
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(place.id)}
+                      aria-label="Delete place"
+                      className="p-2 h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-all"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left border-collapse">
             <thead>
-              <tr className="bg-[var(--bg-default)] border-b border-[var(--border)]">
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">ID & Place</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Category</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Location</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Created At</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Status</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)] text-right">Actions</th>
+              <tr className="bg-[var(--bg-default)] ">
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">ID & Place</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Category</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Location</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Created At</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Status</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)] text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody className="space-y-0">
               {loading ? (
                 Array(5).fill(0).map((_, i) => (
                   <tr key={i} className="animate-pulse">
@@ -238,13 +306,13 @@ export default function AdminPlacesPage() {
                 </tr>
               ) : (
                 paginatedPlaces.map((place: any) => (
-                  <tr key={place.id} className="hover:bg-red-500/[0.02] transition-colors group">
+                  <tr key={place.id} className="hover:bg-[var(--bg-elevated)] transition-colors group">
                     <td className="px-6 py-4">
                       <div className="font-bold text-[var(--text-primary)]">{place.name}</div>
                       <div className="text-xs text-[var(--text-muted)] font-mono">#{place.id}</div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-[10px] font-black uppercase px-2 py-1 rounded-lg bg-red-500/10 text-red-500">
+                      <span className="text-sm" style={{ color: "var(--text-muted)" }}>
                         {place.category}
                       </span>
                     </td>
@@ -258,11 +326,11 @@ export default function AdminPlacesPage() {
                     </td>
                     <td className="px-6 py-4">
                       {place.is_published ? (
-                        <div className="flex items-center gap-1.5 text-emerald-500 text-[10px] font-black uppercase">
+                        <div className="flex items-center gap-1.5 text-emerald-500 text-xs font-bold">
                           <CheckCircle className="h-3.5 w-3.5" /> Published
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-amber-500 text-[10px] font-black uppercase">
+                        <div className="flex items-center gap-1.5 text-amber-500 text-xs font-bold">
                           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Draft
                         </div>
                       )}
@@ -307,15 +375,20 @@ export default function AdminPlacesPage() {
 
       {/* Place Form Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-[var(--bg-elevated)] w-full max-w-3xl rounded-3xl p-8 shadow-2xl border border-[var(--border)] animate-in zoom-in-95 duration-200 overflow-y-auto max-h-[90vh]">
-            <h2 className="text-2xl font-black mb-6" style={{ color: 'var(--text-primary)' }}>
-              {formData.id ? 'Edit Place' : 'Discover New Spot'}
-            </h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-[var(--bg-elevated)] w-full max-w-3xl rounded-2xl p-5 sm:p-8 shadow-2xl border border-[var(--border)] animate-in zoom-in-95 duration-200 overflow-y-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh]">
+            <div className="flex items-center justify-between gap-2 mb-5 sm:mb-6">
+              <h2 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                {formData.id ? 'Edit Place' : 'Discover New Spot'}
+              </h2>
+              <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close" className="p-2 rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-default)]">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Place Name</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Place Name</label>
                 <input
                   required
                   value={formData.name ?? ""}
@@ -325,7 +398,7 @@ export default function AdminPlacesPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Category</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Category</label>
                 <select
                   value={formData.category ?? "Food & Drinks"}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
@@ -342,7 +415,7 @@ export default function AdminPlacesPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Area Name (Thana)</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Area Name (Thana)</label>
                 <select
                   required
                   value={formData.area_name ?? DHAKA_THANAS[0]}
@@ -355,7 +428,7 @@ export default function AdminPlacesPage() {
                 </select>
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Address</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Address</label>
                 <input
                   required
                   value={formData.address ?? ""}
@@ -366,7 +439,7 @@ export default function AdminPlacesPage() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Description</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Description</label>
                 <textarea
                   required
                   rows={3}
@@ -378,7 +451,7 @@ export default function AdminPlacesPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Budget Tier</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Budget Tier</label>
                 <select
                   value={formData.budget_tier ?? "৳৳"}
                   onChange={(e) => setFormData({ ...formData, budget_tier: e.target.value })}
@@ -392,7 +465,7 @@ export default function AdminPlacesPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Budget BDT Range</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Budget BDT Range</label>
                 <input
                   value={formData.budget_range ?? ""}
                   onChange={(e) => setFormData({ ...formData, budget_range: e.target.value })}
@@ -402,7 +475,7 @@ export default function AdminPlacesPage() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Cover Image URL</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Cover Image URL</label>
                 <input
                   value={formData.cover_image_url ?? ""}
                   onChange={(e) => setFormData({ ...formData, cover_image_url: e.target.value })}
@@ -421,9 +494,9 @@ export default function AdminPlacesPage() {
                 <label htmlFor="is_published" className="text-sm font-bold">Publish immeditely</label>
               </div>
 
-              <div className="flex gap-4 md:col-span-2 pt-6">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 px-6 py-4 rounded-2xl border border-[var(--border)] font-black uppercase tracking-widest text-xs hover:bg-[var(--bg-default)] transition-all">Cancel</button>
-                <button type="submit" className="flex-1 px-6 py-4 rounded-2xl bg-red-500 text-white font-black uppercase tracking-widest text-xs shadow-lg shadow-red-500/20 hover:bg-red-600 transition-all">Save {formData.id ? 'Changes' : 'Place'}</button>
+              <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 md:col-span-2 pt-4 sm:pt-6">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 px-5 py-3 sm:px-6 sm:py-4 rounded-2xl border border-[var(--border)] font-bold text-xs hover:bg-[var(--bg-default)] transition-all">Cancel</button>
+                <button type="submit" className="flex-1 px-5 py-3 sm:px-6 sm:py-4 rounded-2xl bg-red-500 text-white font-bold text-xs hover:bg-red-600 transition-all">Save {formData.id ? 'Changes' : 'Place'}</button>
               </div>
             </form>
           </div>

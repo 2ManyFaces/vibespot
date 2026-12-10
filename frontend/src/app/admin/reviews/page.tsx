@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import { useState, useEffect } from "react";
 import Cookies from "js-cookie";
 import { 
@@ -17,7 +18,7 @@ import TablePagination from "@/components/admin/TablePagination";
 interface Review {
   id: number;
   rating: number;
-  comment: string;
+  body: string | null;
   created_at: string;
   user: {
     display_name: string;
@@ -44,7 +45,7 @@ export default function AdminReviewsPage() {
     setLoading(true);
     const token = Cookies.get('auth_token');
     try {
-      const res = await fetch("http://localhost:8000/api/admin/reviews", {
+      const res = await fetch(`${API_URL}/admin/reviews`, {
         headers: { 
           "Authorization": `Bearer ${token}`,
           "Accept": "application/json"
@@ -69,7 +70,7 @@ export default function AdminReviewsPage() {
     if (!confirm("Delete this review? This will also update the venue's average rating.")) return;
     const token = Cookies.get('auth_token');
     try {
-      const res = await fetch(`http://localhost:8000/api/admin/reviews/${id}`, {
+      const res = await fetch(`${API_URL}/admin/reviews/${id}`, {
         method: 'DELETE',
         headers: { 
           "Authorization": `Bearer ${token}`,
@@ -85,7 +86,7 @@ export default function AdminReviewsPage() {
   };
 
   const filteredReviews = reviews.filter(r =>
-    (r.comment?.toLowerCase() || "").includes(search.toLowerCase()) ||
+    (r.body?.toLowerCase() || "").includes(search.toLowerCase()) ||
     (r.user?.display_name?.toLowerCase() || "").includes(search.toLowerCase())
   );
 
@@ -96,8 +97,8 @@ export default function AdminReviewsPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center gap-4">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row justify-end items-stretch sm:items-center gap-3 sm:gap-4">
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
           <input 
@@ -111,29 +112,86 @@ export default function AdminReviewsPage() {
       </div>
 
       <div className="admin-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-[var(--border)]">
+          {loading ? (
+            Array(3).fill(0).map((_, i) => (
+              <div key={i} className="p-4 animate-pulse space-y-3">
+                <div className="h-5 bg-[var(--bg-default)] rounded w-2/3" />
+                <div className="h-4 bg-[var(--bg-default)] rounded w-full" />
+              </div>
+            ))
+          ) : paginatedReviews.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-[var(--text-muted)]">No reviews found.</div>
+          ) : (
+            paginatedReviews.map((review) => (
+              <div key={review.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="h-8 w-8 shrink-0 rounded-full bg-slate-100 border border-[var(--border)] overflow-hidden">
+                      {review.user.profile_photo_url ? (
+                        <img 
+                          src={review.user.profile_photo_url.startsWith('http') ? review.user.profile_photo_url : `${review.user.profile_photo_url}`} 
+                          alt="" 
+                          referrerPolicy="no-referrer" 
+                          className="h-full w-full object-cover" 
+                        />
+                      ) : (
+                        <div className="h-full w-full flex items-center justify-center text-slate-400"><User className="h-4 w-4" /></div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-[var(--text-primary)] truncate">{review.user.display_name}</p>
+                      <p className="text-xs text-[var(--text-muted)] flex items-center gap-1 truncate">
+                        {review.place ? <MapPin className="h-3 w-3 shrink-0" /> : <Calendar className="h-3 w-3 shrink-0" />}
+                        <span className="truncate">{review.place?.name || review.event?.title}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => handleDelete(review.id)} 
+                    className="shrink-0 p-2 rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-all"
+                    aria-label="Delete Review"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="flex items-center gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className={`h-3 w-3 ${i < review.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}`} />
+                  ))}
+                  <span className="text-xs text-[var(--text-muted)] ml-2">{new Date(review.created_at).toLocaleDateString()}</span>
+                </div>
+                <p className="text-sm text-[var(--text-muted)] break-words italic">"{review.body || 'No written comment'}"</p>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left border-collapse">
             <thead>
-              <tr className="bg-[var(--bg-default)] border-b border-[var(--border)]">
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">User</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Venue</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Review</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)] text-right">Actions</th>
+              <tr className="bg-[var(--bg-default)] ">
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">User</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Venue</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Review</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)] text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody className="space-y-0">
               {loading ? (
                 Array(3).fill(0).map((_, i) => (
                   <tr key={i} className="animate-pulse"><td colSpan={4} className="px-6 py-4"><div className="h-12 bg-[var(--bg-default)] rounded-lg w-full" /></td></tr>
                 ))
               ) : paginatedReviews.map((review) => (
-                <tr key={review.id} className="hover:bg-red-500/[0.02] transition-colors group">
+                <tr key={review.id} className="hover:bg-[var(--bg-elevated)] transition-colors group">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-full bg-slate-100 border border-[var(--border)] overflow-hidden">
+                      <div className="h-8 w-8 shrink-0 rounded-full bg-slate-100 border border-[var(--border)] overflow-hidden">
                         {review.user.profile_photo_url ? (
                           <img 
-                            src={review.user.profile_photo_url.startsWith('http') ? review.user.profile_photo_url : `http://localhost:8000${review.user.profile_photo_url}`} 
+                            src={review.user.profile_photo_url.startsWith('http') ? review.user.profile_photo_url : `${review.user.profile_photo_url}`} 
                             alt="" 
                             referrerPolicy="no-referrer" 
                             className="h-full w-full object-cover" 
@@ -147,7 +205,7 @@ export default function AdminReviewsPage() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
-                      <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-tighter flex items-center gap-1">
+                      <span className="text-xs font-bold text-[var(--text-muted)] tracking-tighter flex items-center gap-1">
                         {review.place ? <MapPin className="h-3 w-3" /> : <Calendar className="h-3 w-3" />}
                         {review.place ? 'Place' : 'Event'}
                       </span>
@@ -161,9 +219,9 @@ export default function AdminReviewsPage() {
                       {[...Array(5)].map((_, i) => (
                         <Star key={i} className={`h-3 w-3 ${i < review.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}`} />
                       ))}
-                      <span className="text-[10px] text-[var(--text-muted)] ml-2">{new Date(review.created_at).toLocaleDateString()}</span>
+                      <span className="text-xs text-[var(--text-muted)] ml-2">{new Date(review.created_at).toLocaleDateString()}</span>
                     </div>
-                    <p className="text-sm text-[var(--text-muted)] line-clamp-2 italic">"{review.comment}"</p>
+                    <p className="text-sm text-[var(--text-muted)] line-clamp-2 italic">"{review.body || 'No written comment'}"</p>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2 text-[var(--text-muted)]">

@@ -1,10 +1,11 @@
+import { API_URL } from '@/lib/api';
 import Link from 'next/link';
 import { ArrowLeft, Calendar, Tag } from 'lucide-react';
 import { notFound } from 'next/navigation';
 
 async function getPost(slug: string) {
   try {
-    const res = await fetch(`http://localhost:8000/api/blog/${encodeURIComponent(slug)}`, { cache: 'no-store' });
+    const res = await fetch(`${API_URL}/blog/${encodeURIComponent(slug)}`, { cache: 'no-store' });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error('Failed');
     return res.json();
@@ -43,10 +44,10 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   };
 
   return (
-    <div style={{ backgroundColor: 'var(--bg-page)' }}>
+    <div>
 
       {/* Back link */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
         <Link
           href="/blog"
           className="inline-flex items-center gap-2 text-sm font-medium hover:text-brand-500 transition-colors"
@@ -57,9 +58,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       </div>
 
       {/* Cover Image */}
-      <div className="relative h-72 sm:h-96 mt-6 overflow-hidden">
+      <div className="relative h-56 sm:h-80 lg:h-[26rem] mt-5 sm:mt-6 overflow-hidden">
         <img
-          src={post.featured_image_url?.startsWith('http') ? post.featured_image_url : `http://localhost:8000${post.featured_image_url}`}
+          src={post.featured_image_url?.startsWith('http') ? post.featured_image_url : `${post.featured_image_url}`}
           alt={post.title}
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover"
@@ -68,10 +69,10 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       </div>
 
       {/* Article body */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
 
         {/* Meta */}
-        <div className="flex flex-wrap items-center gap-3 mb-6">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
           {(post.tags || []).map((tag: string) => (
             <span
               key={tag}
@@ -84,12 +85,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           ))}
         </div>
 
-        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-6" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight mb-4 sm:mb-6 break-words" style={{ color: 'var(--text-primary)' }}>
           {post.title}
         </h1>
 
-        <div className="flex items-center gap-3 text-sm pb-10 border-b mb-10" style={{ color: 'var(--text-muted)', borderColor: 'var(--border)' }}>
-          <Calendar className="h-4 w-4" />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm pb-6 sm:pb-10 mb-6 sm:mb-10 border-b" style={{ color: 'var(--text-muted)', borderColor: 'var(--border)' }}>
+          <Calendar className="h-4 w-4 shrink-0" />
           <span>{post.published_at}</span>
           <span>·</span>
           <span>By <strong style={{ color: 'var(--text-primary)' }}>{post.author_name}</strong></span>
@@ -101,7 +102,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </div>
 
         {/* Back CTA */}
-        <div className="mt-16 pt-10 border-t" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-12 sm:mt-16 pt-8 sm:pt-10 border-t" style={{ borderColor: 'var(--border)' }}>
           <Link
             href="/blog"
             className="inline-flex items-center gap-2 text-sm font-semibold text-brand-500 hover:text-brand-400 transition-colors"

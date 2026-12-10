@@ -1,10 +1,25 @@
-import { Star, MapPin, Clock, Tag, ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
+import { API_URL } from '@/lib/api';
+import { Star, MapPin, Navigation } from 'lucide-react';
 import ReviewSection from '@/components/reviews/ReviewSection';
 import WishlistButton from '@/components/shared/WishlistButton';
 import CheckInButton from '@/components/shared/CheckInButton';
+import DetailHeader from '@/components/shared/DetailHeader';
+import { Facts, Fact } from '@/components/shared/Facts';
+import EmptyState from '@/components/shared/EmptyState';
+import PlaceCard from '@/components/cards/PlaceCard';
 
 import { cookies } from 'next/headers';
+
+async function getSimilar(category: string, id: number) {
+  try {
+    const res = await fetch(`${API_URL}/places?category=${encodeURIComponent(category)}`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return (json.data || []).filter((p: any) => p.id !== id).slice(0, 3);
+  } catch {
+    return [];
+  }
+}
 
 async function getPlace(id: string) {
   try {
@@ -16,7 +31,7 @@ async function getPlace(id: string) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await fetch(`http://localhost:8000/api/places/${id}`, {
+    const res = await fetch(`${API_URL}/places/${id}`, {
       cache: 'no-store',
       headers
     });
@@ -33,14 +48,8 @@ export default async function PlaceDetail({ params }: { params: Promise<{ id: st
 
   if (!response || !response.data) {
     return (
-      <div className="min-h-screen flex items-center justify-center pt-20">
-        <div className="empty-state p-10 text-center rounded-2xl max-w-md">
-          <h2 className="text-2xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Place Not Found</h2>
-          <p style={{ color: 'var(--text-muted)' }}>The place you are looking for does not exist or has been removed.</p>
-          <Link href="/places" className="text-brand-500 hover:text-brand-400 font-semibold text-sm mt-4 inline-block">
-            ← Back to Places
-          </Link>
-        </div>
+      <div className="mx-auto max-w-3xl px-4 py-24">
+        <EmptyState title="Place not found" body="It may have been removed, or the link is wrong." href="/places" cta="Back to places" />
       </div>
     );
   }
@@ -73,182 +82,125 @@ export default async function PlaceDetail({ params }: { params: Promise<{ id: st
     operatingHours = {};
   }
 
+  const similar = await getSimilar(place.category, place.id);
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Dhaka' });
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name}, ${place.address || place.area_name}`)}`;
+  const ratingText = isNaN(rating) || rating === 0 ? null : rating.toFixed(1);
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
   return (
     <div className="pb-24">
-      {/* ─── HERO IMAGE ─── */}
-      <div className="relative h-[55vh] min-h-[400px] w-full">
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-page)] via-[var(--bg-page)]/60 to-transparent z-10" />
-        <img
-          src={place.cover_image_url || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1600&q=80'}
-          alt={place.name}
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover"
-        />
+      <DetailHeader
+        backHref="/places"
+        backLabel="All places"
+        category={place.category}
+        title={place.name}
+        cover={place.cover_image_url}
+        meta={
+          <>
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden />
+              <strong style={{ color: 'var(--text-primary)' }}>{ratingText ?? 'New'}</strong>
+              {ratingText && <span>({place.total_reviews} reviews)</span>}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="h-4 w-4" aria-hidden /> {place.area_name}, {place.area_zone}
+            </span>
+          </>
+        }
+        actions={<WishlistButton placeId={place.id} initialIsWishlisted={place.is_wishlisted} showText={true} size="md" />}
+      />
 
-        {/* Back button */}
-        <div className="absolute top-20 left-4 sm:left-8 z-20">
-          <Link
-            href="/places"
-            className="flex items-center gap-2 text-sm font-medium text-white/80 hover:text-white transition-colors px-4 py-2 rounded-xl backdrop-blur-md"
-            style={{ backgroundColor: 'rgba(0,0,0,0.3)' }}
-          >
-            <ArrowLeft className="h-4 w-4" /> All Places
-          </Link>
-        </div>
-
-        {/* Hero Content */}
-        <div className="absolute bottom-0 left-0 w-full z-20 px-4 sm:px-6 lg:px-8 pb-12">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <div className="max-w-2xl">
-                <span className="inline-block px-3.5 py-1.5 rounded-xl text-white text-xs font-bold uppercase tracking-wider mb-4 bg-brand-600/90 backdrop-blur-md shadow-[0_0_20px_rgba(124,58,237,0.3)]">
-                  {place.category}
-                </span>
-                <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-none" style={{ color: 'var(--text-primary)' }}>
-                  {place.name}
-                </h1>
-
-                <div className="flex flex-wrap items-center gap-4 mt-6">
-                  <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl backdrop-blur-md" style={{ backgroundColor: 'var(--bg-elevated)' }}>
-                    <Star className="h-5 w-5 text-amber-400 fill-amber-400" />
-                    <span className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{isNaN(rating) ? '—' : rating.toFixed(1)}</span>
-                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>({place.total_reviews} reviews)</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-base" style={{ color: 'var(--text-muted)' }}>
-                    <MapPin className="h-5 w-5 text-brand-400" />
-                    <span className="font-medium">{place.area_name}, {place.area_zone}</span>
-                  </div>
-
-                  {/* Big Bookmark Toggle */}
-                  <div className="ml-2">
-                    <WishlistButton
-                      placeId={place.id}
-                      initialIsWishlisted={place.is_wishlisted}
-                      showText={true}
-                      size="md"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ─── MAIN CONTENT ─── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-
-          {/* Left: Description + Reviews */}
-          <div className="lg:col-span-2 space-y-12">
-            {/* About */}
-            <section>
-              <h2 className="text-xl font-bold mb-5 flex items-center gap-3" style={{ color: 'var(--text-primary)' }}>
-                <span className="w-8 h-1 bg-brand-500 rounded-full inline-block"></span>
-                About this place
-              </h2>
-              <div
-                className="p-6 sm:p-8 rounded-2xl text-base leading-relaxed"
-                style={{ backgroundColor: 'var(--bg-elevated)', color: 'var(--text-muted)' }}
-              >
-                {place.description || 'No description provided.'}
-              </div>
-            </section>
-
-            {/* Tags */}
+      <div className="mx-auto mt-8 sm:mt-12 grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_22rem] lg:px-8">
+        <div className="min-w-0 space-y-10 sm:space-y-14">
+          <section className="space-y-3 sm:space-y-4">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>About</h2>
+            <p className="max-w-2xl text-base sm:text-lg leading-relaxed break-words" style={{ color: 'var(--text-muted)' }}>
+              {place.description || 'No description yet.'}
+            </p>
             {tags.length > 0 && (
-              <section className="space-y-4">
-                <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Tags & Highlights</h2>
-                <div className="flex flex-wrap gap-2">
-                  {tags.map((tag: string) => (
-                    <span
-                      key={tag}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium"
-                      style={{ backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}
-                    >
-                      <Tag className="h-3 w-3 text-brand-500" />
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Reviews */}
-            <section>
-              <ReviewSection placeId={place.id} initialReviews={reviews} />
-            </section>
-          </div>
-
-          {/* Right: Sidebar */}
-          <div className="space-y-6">
-            <div className="rounded-2xl p-6 sm:p-8 sticky top-24 space-y-6" style={{ backgroundColor: 'var(--bg-elevated)' }}>
-              <div className="w-full">
-                <CheckInButton placeId={place.id} />
-              </div>
-
-              <h3 className="text-lg font-bold text-center" style={{ color: 'var(--text-primary)' }}>At a Glance</h3>
-              <ul className="space-y-4">
-                <li className="flex justify-between items-center text-sm">
-                  <span style={{ color: 'var(--text-muted)' }}>Status</span>
-                  <span className="text-emerald-400 font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-xl" style={{ backgroundColor: 'var(--bg-card)' }}>
-                    <Clock className="h-4 w-4" /> Open Now
-                  </span>
-                </li>
-                <li className="flex justify-between items-center text-sm">
-                  <span style={{ color: 'var(--text-muted)' }}>Budget</span>
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="text-brand-400 font-extrabold text-base tracking-widest px-3 py-1.5 rounded-xl block" style={{ backgroundColor: 'var(--bg-card)' }}>
-                      {place.budget_tier || '৳৳৳'}
-                    </span>
-                    {place.budget_label && (
-                      <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
-                        {place.budget_label} {place.budget_range && place.budget_range !== '0-0' && `(৳${place.budget_range})`}
-                      </span>
-                    )}
-                  </div>
-                </li>
-                <li className="flex justify-between items-center text-sm">
-                  <span style={{ color: 'var(--text-muted)' }}>Rating</span>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl" style={{ backgroundColor: 'var(--bg-card)' }}>
-                      <Star className="h-4 w-4 text-amber-400 fill-amber-400" />
-                      <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{isNaN(rating) ? '—' : rating.toFixed(1)}</span>
-                    </div>
-                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>({place.total_reviews} reviews)</span>
-                  </div>
-                </li>
-
-                {/* Operating Hours */}
-                {Object.keys(operatingHours).length > 0 && (
-                  <li className="pt-4 space-y-3" style={{ borderTop: '1px solid var(--border)' }}>
-                    <p className="text-sm font-bold flex items-center justify-between" style={{ color: 'var(--text-primary)' }}>
-                      Operating Hours
-                      <Clock className="h-3.5 w-3.5 text-brand-500" />
-                    </p>
-                    <div className="space-y-1.5">
-                      {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
-                        <div key={day} className="flex justify-between text-[11px] font-medium">
-                          <span style={{ color: 'var(--text-muted)' }}>{day}</span>
-                          <span style={{ color: operatingHours[day]?.includes('Closed') ? 'var(--text-error, #f87171)' : 'var(--text-primary)' }}>
-                            {operatingHours[day] || 'N/A'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+              <ul className="flex flex-wrap gap-2 pt-2">
+                {tags.map((tag: string) => (
+                  <li key={tag} className="rounded-full px-3 py-1 sm:px-3.5 sm:py-1.5 text-xs sm:text-sm" style={{ backgroundColor: 'var(--bg-card)', color: 'var(--text-muted)' }}>
+                    {tag}
                   </li>
-                )}
-
-                <li className="pt-4 text-center" style={{ borderTop: '1px solid var(--border)' }}>
-                  <p className="text-sm mb-1" style={{ color: 'var(--text-muted)' }}>Full Address</p>
-                  <p className="text-base leading-relaxed" style={{ color: 'var(--text-primary)' }}>{place.address}</p>
-                </li>
+                ))}
               </ul>
-            </div>
+            )}
+          </section>
 
-          </div>
+          {Object.keys(operatingHours).length > 0 && (
+            <section className="space-y-4 sm:space-y-5">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Opening hours</h2>
+              <dl className="grid max-w-2xl gap-x-8 gap-y-1 sm:grid-cols-2">
+                {days.map((day) => {
+                  const isToday = day === today;
+                  const closed = operatingHours[day]?.includes('Closed');
+                  return (
+                    <div
+                      key={day}
+                      className="flex items-baseline justify-between gap-3 rounded-xl px-3 sm:px-4 py-2.5 text-sm sm:text-[15px]"
+                      style={{ backgroundColor: isToday ? 'var(--bg-card)' : 'transparent' }}
+                    >
+                      <dt className="shrink-0" style={{ color: isToday ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: isToday ? 600 : 400 }}>
+                        {day}{isToday && ' (today)'}
+                      </dt>
+                      <dd className="text-right tabular-nums" style={{ color: closed ? 'var(--color-accent)' : 'var(--text-primary)' }}>
+                        {operatingHours[day] || 'Not listed'}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </section>
+          )}
+
+          <section>
+            <ReviewSection placeId={place.id} initialReviews={reviews} />
+          </section>
         </div>
+
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <div className="space-y-5 rounded-2xl sm:rounded-3xl p-5 sm:p-6" style={{ backgroundColor: 'var(--bg-card)' }}>
+            <CheckInButton placeId={place.id} />
+
+            <Facts>
+              <Fact label="Price">
+                <span className="tabular-nums">{place.budget_tier || 'Not listed'}</span>
+                {place.budget_label && (
+                  <span className="block text-xs sm:text-sm font-normal" style={{ color: 'var(--text-muted)' }}>
+                    {place.budget_label}{place.budget_range && place.budget_range !== '0-0' && `, ৳${place.budget_range}`}
+                  </span>
+                )}
+              </Fact>
+              <Fact label="Rating">
+                <span className="tabular-nums">{ratingText ?? 'No ratings yet'}</span>
+              </Fact>
+              <Fact label="Address">
+                <span className="font-normal leading-relaxed">{place.address}</span>
+              </Fact>
+            </Facts>
+
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-ghost w-full gap-2"
+            >
+              <Navigation className="h-4 w-4" aria-hidden /> Get directions
+            </a>
+          </div>
+        </aside>
       </div>
+
+      {similar.length > 0 && (
+        <section className="mx-auto mt-16 sm:mt-24 max-w-7xl space-y-5 sm:space-y-6 px-4 sm:px-6 lg:px-8">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>More like this</h2>
+          <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
+            {similar.map((p: any) => <PlaceCard key={p.id} place={p} />)}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

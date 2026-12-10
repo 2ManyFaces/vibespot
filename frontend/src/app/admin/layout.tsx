@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import Link from "next/link";
 import {
@@ -10,13 +10,13 @@ import {
   Calendar,
   Users,
   FileText,
-  ShieldCheck,
   MessageSquare
 } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, role, isLoading, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!isLoading && role !== 'admin') {
@@ -38,45 +38,70 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   const navItems = [
-    { name: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
-    { name: 'Users', href: '/admin/users', icon: <Users className="w-5 h-5" /> },
-    { name: 'Places', href: '/admin/places', icon: <MapPin className="w-5 h-5" /> },
-    { name: 'Events', href: '/admin/events', icon: <Calendar className="w-5 h-5" /> },
-    { name: 'Blog Posts', href: '/admin/blog', icon: <FileText className="w-5 h-5" /> },
-    { name: 'Reviews', href: '/admin/reviews', icon: <MessageSquare className="w-5 h-5" /> },
+    { name: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
+    { name: 'Users', href: '/admin/users', icon: <Users className="h-[18px] w-[18px]" /> },
+    { name: 'Places', href: '/admin/places', icon: <MapPin className="h-[18px] w-[18px]" /> },
+    { name: 'Events', href: '/admin/events', icon: <Calendar className="h-[18px] w-[18px]" /> },
+    { name: 'Blog Posts', href: '/admin/blog', icon: <FileText className="h-[18px] w-[18px]" /> },
+    { name: 'Reviews', href: '/admin/reviews', icon: <MessageSquare className="h-[18px] w-[18px]" /> },
   ];
 
   return (
-    <div className="admin-theme flex h-[calc(100vh-72px)] overflow-hidden bg-[var(--bg-default)]">
-      {/* Sidebar - Compact */}
-      <aside className="w-20 lg:w-44 flex-shrink-0 border-r border-[var(--border)] surface-elevated h-full flex flex-col transition-all duration-300 group">
-        <div className="h-16 flex items-center px-6 border-b border-[var(--border)] justify-center lg:justify-start">
-          <Link href="/" className="flex items-center gap-2 group/logo">
-            <ShieldCheck className="h-6 w-6 text-red-500 group-hover/logo:scale-110 transition-transform" />
-            <span className="font-black tracking-tighter text-[var(--text-primary)] hidden lg:block uppercase text-xs">Vibe Panel</span>
-          </Link>
-        </div>
+    <div className="admin-theme flex min-h-[calc(100vh-88px)] flex-col md:flex-row">
+      {/* Mobile Horizontal Admin Navigation */}
+      <div className="border-b px-3 py-2.5 md:hidden" style={{ borderColor: 'var(--border)' }}>
+        <nav className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar" aria-label="Admin mobile">
+          {navItems.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs sm:text-sm font-medium"
+                style={{
+                  color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                  backgroundColor: active ? 'var(--bg-elevated)' : 'transparent',
+                  transition: 'background-color 160ms var(--ease-out), color 160ms var(--ease-out)',
+                }}
+              >
+                <span className="shrink-0" style={{ color: active ? 'var(--accent-brand)' : undefined }}>{item.icon}</span>
+                <span>{item.name}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.name}
-              href={item.href}
-              title={item.name}
-              className="flex items-center gap-3 px-3 py-3 rounded-xl font-medium text-sm transition-all text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/5 group/nav"
-            >
-              <span className="flex-shrink-0 transition-transform group-hover/nav:scale-110">{item.icon}</span>
-              <span className="hidden lg:block truncate">{item.name}</span>
-            </Link>
-          ))}
+      {/* Tablet & Desktop Sidebar */}
+      <aside className="hidden md:flex sticky top-0 h-[calc(100vh-5.5rem)] w-16 shrink-0 flex-col border-r lg:w-56" style={{ borderColor: 'var(--border)' }}>
+        <p className="hidden px-6 pb-2 pt-6 text-sm font-semibold lg:block" style={{ color: 'var(--text-muted)' }}>Admin</p>
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Admin">
+          {navItems.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                title={item.name}
+                aria-current={active ? 'page' : undefined}
+                className="flex items-center justify-center lg:justify-start gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium hover:bg-[var(--bg-elevated)]"
+                style={{
+                  color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                  backgroundColor: active ? 'var(--bg-elevated)' : undefined,
+                  transition: 'background-color 160ms var(--ease-out), color 160ms var(--ease-out)',
+                }}
+              >
+                <span className="shrink-0" style={{ color: active ? 'var(--accent-brand)' : undefined }}>{item.icon}</span>
+                <span className="hidden truncate lg:block">{item.name}</span>
+              </Link>
+            );
+          })}
         </nav>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-1 relative overflow-y-auto focus:outline-none bg-[var(--bg-page)]">
-        <div className="p-4 lg:p-8 max-w-[1600px] mx-auto">
-          {children}
-        </div>
+      <main className="min-w-0 flex-1 focus:outline-none">
+        <div className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>
   );

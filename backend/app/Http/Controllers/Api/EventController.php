@@ -12,16 +12,17 @@ class EventController extends Controller
     {
         $query = Event::where('is_published', true);
 
-        if ($request->has('search') && !empty($request->search)) {
-            $search = strtolower($request->search);
-            $query->where(function($q) use ($search) {
-                $q->whereRaw('LOWER(title) LIKE ?', ['%' . $search . '%'])
-                  ->orWhereRaw('LOWER(description) LIKE ?', ['%' . $search . '%']);
-            });
+        if ($request->filled('search')) {
+            $pattern = '%' . $request->search . '%';
+            $query->where(fn ($q) => $q->where('title', 'ilike', $pattern)->orWhere('description', 'ilike', $pattern));
         }
 
-        if ($request->has('category') && $request->category !== 'All' && !empty($request->category)) {
+        if ($request->filled('category') && $request->category !== 'All') {
             $query->where('category', $request->category);
+        }
+
+        if ($request->filled('area') && $request->area !== 'All') {
+            $query->where('area_name', $request->area);
         }
 
         $sort = $request->input('sort', 'date_asc');

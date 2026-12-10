@@ -166,16 +166,19 @@ class AuthController extends Controller
                 ]);
             }
 
+            $frontendUrl = rtrim(env('FRONTEND_URL', config('app.url', 'http://localhost')), '/');
+
             if (! $user->is_active) {
-                return redirect()->away('http://localhost:3000/login?error=account_deactivated');
+                return redirect()->away("{$frontendUrl}/login?error=account_deactivated");
             }
 
             $token = $user->createToken('auth-token', ['user'])->plainTextToken;
 
             // Redirect back to frontend with the token
-            return redirect()->away('http://localhost:3000/auth/callback?token=' . $token);
+            return redirect()->away("{$frontendUrl}/auth/callback?token={$token}");
         } catch (\Exception $e) {
-            return redirect()->away('http://localhost:3000/login?error=oauth_failed');
+            $frontendUrl = rtrim(env('FRONTEND_URL', config('app.url', 'http://localhost')), '/');
+            return redirect()->away("{$frontendUrl}/login?error=oauth_failed");
         }
     }
 }

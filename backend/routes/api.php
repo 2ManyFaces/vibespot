@@ -22,8 +22,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     
-    // Admin routes
-    Route::prefix('admin')->group(function () {
+    // Admin routes (requires Admin Sanctum identity)
+    Route::prefix('admin')->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
         Route::get('/stats', [\App\Http\Controllers\Api\AdminDashboardController::class, 'stats']);
         
         // Places Management

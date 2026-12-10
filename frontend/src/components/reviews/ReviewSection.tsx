@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import { useState, useEffect, useCallback } from 'react';
 import ReviewForm from './ReviewForm';
 import ReviewList from './ReviewList';
@@ -33,7 +34,7 @@ export default function ReviewSection({ placeId, eventId, initialReviews }: Revi
   const refreshReviews = useCallback(async () => {
     try {
       const params = placeId ? `place_id=${placeId}` : `event_id=${eventId}`;
-      const res = await fetch(`http://localhost:8000/api/reviews?${params}`, { cache: 'no-store' });
+      const res = await fetch(`${API_URL}/reviews?${params}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         setReviews(data.data || []);
@@ -49,7 +50,7 @@ export default function ReviewSection({ placeId, eventId, initialReviews }: Revi
     setIsDeleting(true);
     try {
       const token = Cookies.get('auth_token');
-      const res = await fetch(`http://localhost:8000/api/reviews/${reviewToDelete}`, {
+      const res = await fetch(`${API_URL}/reviews/${reviewToDelete}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -96,7 +97,7 @@ export default function ReviewSection({ placeId, eventId, initialReviews }: Revi
         )
       ) : (
         /* ... existing guest message ... */
-        <div className="surface-elevated rounded-2xl p-6 border border-[var(--border)] text-center flex flex-col items-center gap-3 mt-6">
+        <div className="rounded-2xl p-6 text-center flex flex-col items-center gap-3 mt-6" style={{ backgroundColor: "var(--bg-card)" }}>
           <MessageSquare className="h-8 w-8 text-brand-500 opacity-50" />
           <div>
             <h3 className="font-bold text-[var(--text-primary)]">Have you been here?</h3>

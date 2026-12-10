@@ -1,13 +1,27 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Search, MapPin, Tag, ChevronDown, Filter, Star } from 'lucide-react';
+import { Search, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { DHAKA_THANAS } from '@/constants/areas';
 
 interface FilterProps {
   type: 'places' | 'events';
 }
+
+const SORTS = [
+  { id: 'default', label: 'Default' },
+  { id: 'rating_desc', label: 'Top rated first' },
+  { id: 'rating_asc', label: 'Lowest rated first' },
+];
+
+const chip = (active: boolean) =>
+  `shrink-0 rounded-full border px-4 py-2 text-sm font-medium active:scale-[0.97] ${
+    active
+      ? 'border-transparent bg-brand-600 text-white'
+      : 'border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--accent-brand)] hover:text-[var(--text-primary)]'
+  }`;
+const chipMotion = { transition: 'background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 160ms var(--ease-out)' };
 
 export default function CompactFilters({ type }: FilterProps) {
   const router = useRouter();
@@ -32,129 +46,110 @@ export default function CompactFilters({ type }: FilterProps) {
     return () => clearTimeout(timeout);
   }, [search, category, area, sortBy, router, type, searchParams]);
 
-  const categories = type === 'places' 
+  const categories = type === 'places'
     ? ['All', 'Food & Drinks', 'Entertainment', 'Culture', 'Landmarks & Heritage', 'Outdoors', 'Cinema & Screenings', 'Shopping']
     : ['All', 'Culture', 'Food & Drinks', 'Entertainment', 'Festivals', 'Music'];
 
   const areas = ['All', ...DHAKA_THANAS];
-  const sortOptions = [
-    { id: 'default', label: 'Default' },
-    { id: 'rating_desc', label: 'Top Rated First' },
-    { id: 'rating_asc', label: 'Lowest Rated' },
-  ];
+  const activeCount = (area !== 'All' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0);
+  const anyActive = activeCount > 0 || category !== 'All' || search !== '';
 
   return (
-    <div className="w-full space-y-4 mb-8">
-      <div className="flex flex-col md:flex-row gap-4 items-center">
-        {/* Search Bar - Expanded by default */}
-        <div className="relative flex-1 w-full">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <Search className="h-4 w-4 text-[var(--text-muted)]" />
-          </div>
-          <input 
-            type="text" 
+    <div className="w-full space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div
+          className="flex flex-1 items-center gap-3 rounded-full border px-5 focus-within:border-[var(--accent-brand)]"
+          style={{ backgroundColor: 'var(--input-bg)', borderColor: 'var(--border)', transition: 'border-color 200ms var(--ease-out)' }}
+        >
+          <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden />
+          <label htmlFor={`${type}-search`} className="sr-only">Search {type}</label>
+          <input
+            id={`${type}-search`}
+            type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="block w-full pl-11 pr-4 py-3 rounded-2xl text-sm border border-[var(--border)] outline-none transition-all focus:ring-2 focus:ring-brand-500/40"
-            style={{ backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)' }}
-            placeholder={`Search ${type}...`}
+            className="w-full bg-transparent py-3 text-[15px] outline-none"
+            style={{ color: 'var(--text-primary)' }}
+            placeholder={`Search ${type}`}
           />
+          {search && (
+            <button onClick={() => setSearch('')} aria-label="Clear search" className="shrink-0" style={{ color: 'var(--text-muted)' }}>
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex gap-3 w-full md:w-auto">
-          <button 
-            onClick={() => setIsOpen(!isOpen)}
-            className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold border transition-all ${isOpen ? 'bg-brand-500 text-white border-brand-500' : 'border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'}`}
-            style={!isOpen ? { backgroundColor: 'var(--bg-card)' } : {}}
-          >
-            <Filter className="h-4 w-4" />
-            Filters
-            <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-          </button>
-        </div>
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          aria-expanded={isOpen}
+          className="flex items-center justify-center gap-2 rounded-full border px-5 py-3 text-[15px] font-medium hover:border-[var(--accent-brand)] active:scale-[0.97]"
+          style={{ borderColor: 'var(--border)', color: 'var(--text-primary)', backgroundColor: 'var(--bg-card)', ...chipMotion }}
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden />
+          Filters
+          {activeCount > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold tabular-nums text-white">{activeCount}</span>
+          )}
+          <ChevronDown className={`h-4 w-4 ${isOpen ? 'rotate-180' : ''}`} style={{ transition: 'transform 200ms var(--ease-out)' }} aria-hidden />
+        </button>
       </div>
 
-      {/* Expandable Filter Section */}
+      {/* Categories: the most-used filter stays in view */}
+      <div className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Category">
+        {categories.map((c) => (
+          <button key={c} onClick={() => setCategory(c)} aria-pressed={category === c} className={chip(category === c)} style={chipMotion}>
+            {c}
+          </button>
+        ))}
+      </div>
+
       {isOpen && (
-        <div className="p-6 rounded-3xl border border-[var(--border)] surface-elevated animate-in fade-in slide-in-from-top-2 duration-300 shadow-2xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* Category Pills */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-4 flex items-center gap-2">
-                <Tag className="h-3.5 w-3.5" /> Select Category
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {categories.map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => setCategory(c)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${category === c ? 'bg-brand-500 text-white border-brand-500 shadow-lg shadow-brand-500/20' : 'border-[var(--border)] text-[var(--text-muted)] hover:border-brand-500/50 hover:text-[var(--text-primary)]'}`}
-                    style={category !== c ? { backgroundColor: 'var(--bg-card)' } : {}}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
+        <div className="grid gap-6 sm:gap-8 rounded-2xl border p-4 sm:p-6 md:grid-cols-[2fr_1fr]" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-card)' }}>
+          <fieldset className="min-w-0">
+            <legend className="mb-3 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Area</legend>
+            <div className="custom-scrollbar flex max-h-44 flex-wrap gap-2 overflow-y-auto pr-1 sm:pr-2">
+              {areas.map((a) => (
+                <button key={a} onClick={() => setArea(a)} aria-pressed={area === a} className={chip(area === a)} style={chipMotion}>
+                  {a}
+                </button>
+              ))}
             </div>
+          </fieldset>
 
-            {/* Area Options */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-4 flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5" /> Area (Thana)
-              </label>
-              <div className="flex flex-wrap gap-2 max-h-[160px] overflow-y-auto pr-2 custom-scrollbar">
-                {areas.map((a) => (
-                  <button
-                    key={a}
-                    onClick={() => setArea(a)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${area === a ? 'bg-brand-500 text-white border-brand-500 shadow-lg shadow-brand-500/20' : 'border-[var(--border)] text-[var(--text-muted)] hover:border-brand-500/50 hover:text-[var(--text-primary)]'}`}
-                    style={area !== a ? { backgroundColor: 'var(--bg-card)' } : {}}
-                  >
-                    {a}
-                  </button>
-                ))}
-              </div>
+          <fieldset className="min-w-0">
+            <legend className="mb-3 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Sort by</legend>
+            <div className="flex flex-col gap-1.5">
+              {SORTS.map((o) => (
+                <button
+                  key={o.id}
+                  onClick={() => setSortBy(o.id)}
+                  aria-pressed={sortBy === o.id}
+                  className="flex items-center justify-between rounded-xl px-4 py-2.5 text-left text-sm hover:bg-[var(--bg-elevated)]"
+                  style={{ color: sortBy === o.id ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: sortBy === o.id ? 600 : 400, transition: 'background-color 160ms var(--ease-out)' }}
+                >
+                  {o.label}
+                  {sortBy === o.id && <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--accent-brand)' }} />}
+                </button>
+              ))}
             </div>
+          </fieldset>
 
-            {/* Sort Options */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-4 flex items-center gap-2">
-                <Star className="h-3.5 w-3.5" /> Sort By
-              </label>
-              <div className="flex flex-col gap-2">
-                {sortOptions.map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => setSortBy(opt.id)}
-                    className={`flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold transition-all border ${sortBy === opt.id ? 'bg-brand-500 text-white border-brand-500 shadow-lg shadow-brand-500/20' : 'border-[var(--border)] text-[var(--text-muted)] hover:border-brand-500/50 hover:text-[var(--text-primary)]'}`}
-                    style={sortBy !== opt.id ? { backgroundColor: 'var(--bg-card)' } : {}}
-                  >
-                    {opt.label}
-                    {sortBy === opt.id && <ChevronDown className="h-3 w-3 -rotate-90" />}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-          
-          <div className="mt-8 pt-6 border-t border-[var(--border)] flex justify-end gap-3">
-             <button 
-              onClick={() => { setCategory('All'); setArea('All'); setSearch(''); setSortBy('default'); }}
-              className="px-6 py-2 rounded-xl text-xs font-bold text-[var(--text-muted)] hover:text-brand-500 transition-colors"
-             >
-               Reset All
-             </button>
-             <button 
-              onClick={() => setIsOpen(false)}
-              className="px-6 py-2 bg-brand-500 text-white rounded-xl text-xs font-bold hover:bg-brand-400 transition-colors"
-             >
-               Apply Filters
-             </button>
+          <div className="flex flex-wrap justify-end gap-2 md:col-span-2">
+            {anyActive && (
+              <button
+                onClick={() => { setCategory('All'); setArea('All'); setSearch(''); setSortBy('default'); }}
+                className="rounded-full px-5 py-2 text-sm font-medium hover:text-[var(--text-primary)]"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Reset all
+              </button>
+            )}
+            <button onClick={() => setIsOpen(false)} className="rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-500 active:scale-[0.97]" style={chipMotion}>
+              Done
+            </button>
           </div>
         </div>
       )}
     </div>
   );
 }
-

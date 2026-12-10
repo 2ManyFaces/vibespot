@@ -1,5 +1,8 @@
-import { Calendar, MapPin, Clock, Star } from 'lucide-react';
+'use client';
+
+import { Star } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import WishlistButton from '../shared/WishlistButton';
 
 interface EventProps {
@@ -19,78 +22,61 @@ interface EventProps {
 }
 
 export default function EventCard({ event }: EventProps) {
-  const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
-
+  const [failed, setFailed] = useState(!event.cover_image_url);
+  const start = new Date(event.event_date);
   const isOneDay = !event.end_date || event.event_date === event.end_date;
+  const short = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const when = isOneDay ? short(start) : `${short(start)} to ${short(new Date(event.end_date!))}`;
+  const time = event.start_time?.slice(0, 5);
+  const rating = Number(event.average_rating);
 
   return (
-    <Link href={`/events/${event.id}`}>
-      <div className="vcard group cursor-pointer h-full flex flex-col">
-        <div className="relative h-52 w-full overflow-hidden">
+    <Link href={`/events/${event.id}`} className="group block">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+        {!failed && (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={event.cover_image_url || 'https://images.unsplash.com/photo-1540511587346-609804bbdc3c?auto=format&fit=crop&w=600&q=80'}
+            src={event.cover_image_url}
             alt={event.title}
+            loading="lazy"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
+            onError={() => setFailed(true)}
+            className="h-full w-full object-cover"
           />
-          
-          {/* Wishlist Button Overlay */}
-          <div className="absolute top-3 right-3 z-20">
-            <WishlistButton eventId={event.id} initialIsWishlisted={event.is_wishlisted} />
-          </div>
+        )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-          <div className="absolute top-3 left-3 flex flex-col gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/50 text-white/90 backdrop-blur-md">
-              {event.category}
-            </span>
-          </div>
+        {/* Date chip */}
+        <div className="absolute left-3 top-3 rounded-xl px-3 py-1.5 text-center leading-none" style={{ backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)' }}>
+          <span className="block font-display text-xl font-bold tabular-nums">{start.getUTCDate()}</span>
+          <span className="mt-0.5 block text-xs" style={{ color: 'var(--text-muted)' }}>
+            {start.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })}
+          </span>
         </div>
 
-        <div className="p-5 flex flex-col flex-grow gap-3">
-          <div className="flex justify-between items-start gap-2">
-            <h3
-              className="text-base font-bold leading-snug group-hover:text-brand-400 transition-colors line-clamp-2 flex-1"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              {event.title}
-            </h3>
-            {Number(event.average_rating) > 0 && (
-              <div className="flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg" style={{ backgroundColor: 'var(--bg-elevated)' }}>
-                <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
-                <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {Number(event.average_rating).toFixed(1)}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-auto space-y-2">
-            <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-muted)' }}>
-              <Calendar className="h-3.5 w-3.5 text-brand-400 shrink-0" />
-              <span className="font-medium text-brand-400/90">
-                {isOneDay ? (
-                  new Date(event.event_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-                ) : (
-                  `${formatDate(event.event_date)} - ${formatDate(event.end_date!)}`
-                )}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-muted)' }}>
-              <MapPin className="h-3.5 w-3.5 text-brand-400 shrink-0" />
-              <span>{event.area_name}, Dhaka</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
-              <Clock className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-              <span className="text-emerald-400 font-medium">{event.start_time}</span>
-              <span style={{ color: 'var(--text-muted)' }}>· {event.total_reviews || 0} reviews</span>
-            </div>
-          </div>
+        <div className="absolute right-3 top-3 z-20">
+          <WishlistButton eventId={event.id} initialIsWishlisted={event.is_wishlisted} />
         </div>
+      </div>
+
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3
+            className="line-clamp-1 font-display text-lg font-semibold leading-snug group-hover:text-[var(--accent-brand)]"
+            style={{ color: 'var(--text-primary)', transition: 'color 160ms var(--ease-out)' }}
+          >
+            {event.title}
+          </h3>
+          <p className="mt-0.5 truncate text-sm tabular-nums" style={{ color: 'var(--text-muted)' }}>
+            {[when, time, event.area_name].filter(Boolean).join(', ')}
+          </p>
+        </div>
+        {rating > 0 && (
+          <p className="flex shrink-0 items-center gap-1 pt-0.5 text-sm font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden />
+            {rating.toFixed(1)}
+          </p>
+        )}
       </div>
     </Link>
   );
 }
-

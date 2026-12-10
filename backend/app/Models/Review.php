@@ -31,4 +31,21 @@ class Review extends Model
     {
         return $this->belongsTo(Event::class);
     }
+
+    public static function syncEntityRatings(string $type, ?int $id): void
+    {
+        if (!$id) return;
+
+        $column = $type === 'place' ? 'place_id' : 'event_id';
+        $modelClass = $type === 'place' ? Place::class : Event::class;
+
+        $agg = self::where($column, $id)
+            ->selectRaw('COALESCE(AVG(rating), 0) as avg_rating, COUNT(*) as total')
+            ->first();
+
+        $modelClass::whereKey($id)->update([
+            'average_rating' => round((float) ($agg->avg_rating ?? 0), 2),
+            'total_reviews' => (int) ($agg->total ?? 0),
+        ]);
+    }
 }

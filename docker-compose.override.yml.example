@@ -6,8 +6,6 @@
 # Usage: cp docker-compose.override.yml.example docker-compose.override.yml
 #
 
-version: '3.8'
-
 services:
   php:
     environment:

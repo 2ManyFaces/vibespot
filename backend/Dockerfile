@@ -1,5 +1,5 @@
 # Build stage
-FROM php:8.3-fpm-alpine AS builder
+FROM php:8.5-fpm-alpine AS builder
 
 # Install system dependencies needed for compiling PHP extensions
 RUN apk add --no-cache \
@@ -20,13 +20,14 @@ RUN apk add --no-cache \
     g++ \
     make
 
-# Install PHP extensions
+# Install PHP extensions (OPcache is built directly into PHP 8.5+ core)
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo pdo_pgsql bcmath opcache intl zip gd mbstring
+    && docker-php-ext-install pdo pdo_pgsql bcmath intl zip gd mbstring
 
 # Install Redis extension
-RUN pecl install redis \
-    && docker-php-ext-enable redis
+RUN curl -fsSL https://github.com/phpredis/phpredis/archive/refs/tags/6.3.0.tar.gz | tar xz -C /tmp \
+    && cd /tmp/phpredis-6.3.0 && phpize && ./configure && make -j"$(nproc)" && make install \
+    && docker-php-ext-enable redis && rm -rf /tmp/phpredis-6.3.0
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -40,7 +41,7 @@ COPY composer.json composer.lock* ./
 RUN composer install --no-dev --no-interaction --no-scripts --prefer-dist --optimize-autoloader
 
 # Production stage
-FROM php:8.3-fpm-alpine
+FROM php:8.5-fpm-alpine
 
 # Install runtime dependencies
 RUN apk add --no-cache \

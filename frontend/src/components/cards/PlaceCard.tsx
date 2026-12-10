@@ -1,5 +1,8 @@
-import { Star, MapPin, Clock } from 'lucide-react';
+'use client';
+
+import { Star } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import WishlistButton from '../shared/WishlistButton';
 
 interface PlaceProps {
@@ -20,75 +23,51 @@ interface PlaceProps {
 
 export default function PlaceCard({ place }: PlaceProps) {
   const rating = parseFloat(String(place.average_rating));
+  const hasRating = !isNaN(rating) && rating > 0;
+  const [failed, setFailed] = useState(!place.cover_image_url);
+  const meta = [place.area_name, place.category, place.budget_tier].filter(Boolean).join(', ');
 
   return (
-    <Link href={`/places/${place.id}`}>
-      <div className="vcard group cursor-pointer h-full flex flex-col">
-        {/* Image */}
-        <div className="relative h-52 w-full overflow-hidden">
+    <Link href={`/places/${place.id}`} className="group block">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+        {!failed && (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={place.cover_image_url || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80'}
+            src={place.cover_image_url}
             alt={place.name}
+            loading="lazy"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
+            onError={() => setFailed(true)}
+            className="h-full w-full object-cover"
           />
-
-          {/* Wishlist Button Overlay */}
-          <div className="absolute top-3 right-3 z-20">
-            <WishlistButton placeId={place.id} initialIsWishlisted={place.is_wishlisted} />
-          </div>
-
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-          <div className="absolute top-3 left-3">
-            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/50 text-white/90 backdrop-blur-md">
-              {place.category}
-            </span>
-          </div>
-          <div className="absolute top-3 right-3">
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-brand-600/90 text-white backdrop-blur-md">
-              {place.budget_tier || '৳৳'} {place.budget_label && `· ${place.budget_label}`}
-            </span>
-          </div>
+        )}
+        <div className="absolute right-3 top-3 z-20">
+          <WishlistButton placeId={place.id} initialIsWishlisted={place.is_wishlisted} />
         </div>
+      </div>
 
-        {/* Content */}
-        <div className="p-5 flex flex-col flex-grow gap-3">
-          <div className="flex justify-between items-start gap-2">
-            <div className="flex flex-col gap-1">
-              <h3
-                className="text-base font-bold leading-snug group-hover:text-brand-400 transition-colors line-clamp-2"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {place.name}
-              </h3>
-              {place.budget_range && place.budget_range !== '0-0' && (
-                <p className="text-[10px] font-bold text-brand-400 uppercase tracking-tighter">
-                  EST. ৳{place.budget_range} BDT
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg border border-[var(--border)]" style={{ backgroundColor: 'var(--bg-elevated)' }}>
-              <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
-              <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                {isNaN(rating) ? '—' : rating.toFixed(1)}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-auto space-y-2">
-            <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-muted)' }}>
-              <MapPin className="h-3.5 w-3.5 text-brand-400 shrink-0" />
-              <span>{place.area_name}, Dhaka</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
-              <Clock className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-              <span className="text-emerald-400 font-medium">Open Now</span>
-              <span style={{ color: 'var(--text-muted)' }}>· {place.total_reviews} reviews</span>
-            </div>
-          </div>
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3
+            className="line-clamp-1 font-display text-lg font-semibold leading-snug group-hover:text-[var(--accent-brand)]"
+            style={{ color: 'var(--text-primary)', transition: 'color 160ms var(--ease-out)' }}
+          >
+            {place.name}
+          </h3>
+          <p className="mt-0.5 truncate text-sm" style={{ color: 'var(--text-muted)' }}>{meta}</p>
         </div>
+        <p className="flex shrink-0 items-center gap-1 pt-0.5 text-sm font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+          {hasRating ? (
+            <>
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden />
+              {rating.toFixed(1)}
+              <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({place.total_reviews})</span>
+            </>
+          ) : (
+            <span className="font-normal" style={{ color: 'var(--text-muted)' }}>New</span>
+          )}
+        </p>
       </div>
     </Link>
   );
 }
-

@@ -13,12 +13,9 @@ class PlaceController extends Controller
     {
         $query = Place::where('is_published', true);
 
-        if ($request->has('search') && !empty($request->search)) {
-            $search = strtolower($request->search);
-            $query->where(function($q) use ($search) {
-                $q->whereRaw('LOWER(name) LIKE ?', ['%' . $search . '%'])
-                  ->orWhereRaw('LOWER(description) LIKE ?', ['%' . $search . '%']);
-            });
+        if ($request->filled('search')) {
+            $pattern = '%' . $request->search . '%';
+            $query->where(fn ($q) => $q->where('name', 'ilike', $pattern)->orWhere('description', 'ilike', $pattern));
         }
 
         if ($request->has('category') && $request->category !== 'All' && !empty($request->category)) {
@@ -81,7 +78,7 @@ class PlaceController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
-                'places_count' => Place::where('is_published', true)->count(),
+                'places_count' => (int) $categoryCounts->sum(),
                 'events_count' => \App\Models\Event::where('is_published', true)->count(),
                 'reviews_count' => \App\Models\Review::count(),
                 'categories' => $categoryCounts

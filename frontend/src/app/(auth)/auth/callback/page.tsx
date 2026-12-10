@@ -1,6 +1,7 @@
 "use client";
 export const dynamic = 'force-dynamic';
 
+import { API_URL } from '@/lib/api';
 import { useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -29,7 +30,7 @@ function AuthCallback() {
         Cookies.set("auth_token", token, { expires: 7 });
 
         // Fetch user data via token
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, {
+        const res = await fetch(`${API_URL}/auth/me`, {
           headers: {
             "Authorization": `Bearer ${token}`,
             "Accept": "application/json"
@@ -42,7 +43,7 @@ function AuthCallback() {
           login(token, data.data.user, data.data.role || "user");
           
           // Successful login, go home
-          router.push("/");
+          router.push((data.data.role || "user") === "admin" ? "/admin/dashboard" : "/dashboard");
         } else {
           throw new Error("Failed to authenticate token");
         }

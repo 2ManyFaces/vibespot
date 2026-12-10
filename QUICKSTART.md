@@ -38,10 +38,10 @@ After setup completes, you'll have:
 
 | Service | URL | Details |
 |---------|-----|---------|
-| **Frontend** | http://localhost | Next.js 16 + React 19 |
-| **API** | http://localhost/api | Laravel 13 + PHP 8.3 |
-| **Database** | localhost:5432 | PostgreSQL 16 |
-| **Cache** | localhost:6379 | Redis 7 |
+| **Frontend** | http://localhost | Next.js 16.5 + React 19.3 (Node 26 LTS) |
+| **API** | http://localhost/api | Laravel 13 + PHP 8.5 |
+| **Database** | localhost:5432 | PostgreSQL 19 |
+| **Cache** | localhost:6379 | Redis 8 |
 
 ## 📝 Common Tasks
 

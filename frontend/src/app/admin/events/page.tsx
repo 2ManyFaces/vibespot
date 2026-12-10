@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import { useState, useEffect } from "react";
 import Cookies from "js-cookie";
 import {
@@ -11,7 +12,8 @@ import {
   MapPin,
   CheckCircle,
   Eye,
-  Clock
+  Clock,
+  X
 } from "lucide-react";
 import Link from "next/link";
 import TablePagination from "@/components/admin/TablePagination";
@@ -58,7 +60,7 @@ export default function AdminEventsPage() {
     setLoading(true);
     const token = Cookies.get('auth_token');
     try {
-      const res = await fetch("http://localhost:8000/api/admin/events", {
+      const res = await fetch(`${API_URL}/admin/events`, {
         headers: {
           "Authorization": `Bearer ${token}`,
           "Accept": "application/json"
@@ -88,8 +90,8 @@ export default function AdminEventsPage() {
     const token = Cookies.get('auth_token');
     const method = formData.id ? 'PUT' : 'POST';
     const url = formData.id
-      ? `http://localhost:8000/api/admin/events/${formData.id}`
-      : "http://localhost:8000/api/admin/events";
+      ? `${API_URL}/admin/events/${formData.id}`
+      : `${API_URL}/admin/events`;
 
     try {
       const res = await fetch(url, {
@@ -117,7 +119,7 @@ export default function AdminEventsPage() {
     if (!confirm("Are you sure you want to delete this event?")) return;
     const token = Cookies.get('auth_token');
     try {
-      const res = await fetch(`http://localhost:8000/api/admin/events/${id}`, {
+      const res = await fetch(`${API_URL}/admin/events/${id}`, {
         method: 'DELETE',
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -172,10 +174,10 @@ export default function AdminEventsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4 w-full sm:w-auto">
-          <div className="relative w-full sm:w-80">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:flex-initial">
+          <div className="relative w-full sm:w-72 lg:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -186,7 +188,7 @@ export default function AdminEventsPage() {
             />
           </div>
           <select
-            className="bg-[var(--bg-elevated)] border border-[var(--border)] rounded-xl px-4 py-2 text-sm outline-none font-bold"
+            className="w-full sm:w-auto bg-[var(--bg-elevated)] border border-[var(--border)] rounded-xl px-4 py-2 text-sm outline-none font-bold"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
           >
@@ -194,38 +196,91 @@ export default function AdminEventsPage() {
             <option value="id-asc">Oldest First (ID)</option>
           </select>
         </div>
-        <button onClick={() => openForm()} className="flex items-center gap-2 px-5 py-2.5 bg-red-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-red-500/20 hover:bg-red-600 transition-all uppercase tracking-widest">
+        <button onClick={() => openForm()} className="flex w-full sm:w-auto items-center justify-center gap-2 px-5 py-2.5 bg-red-500 text-white rounded-xl font-bold text-sm hover:bg-red-600 transition-all shrink-0">
           <Plus className="h-4 w-4" /> Create New Event
         </button>
       </div>
 
-      {/* Table Section */}
+      {/* Table / Cards Section */}
       <div className="admin-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-[var(--border)]">
+          {loading ? (
+            Array(3).fill(0).map((_, i) => (
+              <div key={i} className="p-4 animate-pulse space-y-3">
+                <div className="h-5 bg-[var(--bg-default)] rounded w-2/3" />
+                <div className="h-4 bg-[var(--bg-default)] rounded w-1/2" />
+              </div>
+            ))
+          ) : paginatedEvents.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-[var(--text-muted)]">No events found.</div>
+          ) : (
+            paginatedEvents.map((event: any) => (
+              <div key={event.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold text-[var(--text-primary)] truncate">{event.title}</div>
+                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                      <span className="font-mono">#{event.id}</span> · {event.category}
+                    </div>
+                  </div>
+                  <div className="shrink-0 flex items-center gap-1.5">
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${event.price_type === 'free' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                      {event.price_type === 'paid' ? `৳${event.price_amount}` : event.price_type}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                    <CalendarIcon className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                    {new Date(event.event_date).toLocaleDateString()}
+                    {event.end_date && ` - ${new Date(event.end_date).toLocaleDateString()}`}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3 shrink-0" /> {event.area_name}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                    <Clock className="h-3 w-3" /> {new Date(event.created_at).toLocaleDateString()}
+                  </span>
+                  <div className="flex items-center gap-2 text-[var(--text-muted)]">
+                    <Link href={`/events/${event.id}`} aria-label="View event" className="p-2 rounded-lg border border-[var(--border)] hover:text-blue-500 hover:bg-blue-500/10 transition-all"><Eye className="h-4 w-4" /></Link>
+                    <button onClick={() => openForm(event)} aria-label="Edit event" className="p-2 rounded-lg border border-[var(--border)] hover:text-emerald-500 hover:bg-emerald-500/10 transition-all"><Edit2 className="h-4 w-4" /></button>
+                    <button onClick={() => handleDelete(event.id)} aria-label="Delete event" className="p-2 rounded-lg border border-[var(--border)] hover:text-red-500 hover:bg-red-500/10 transition-all"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left border-collapse">
             <thead>
-              <tr className="bg-[var(--bg-default)] border-b border-[var(--border)]">
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">ID & Event</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Category</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Schedule</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Pricing</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Created At</th>
-                <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-[var(--text-muted)] text-right">Actions</th>
+              <tr className="bg-[var(--bg-default)] ">
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">ID & Event</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Category</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Schedule</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Pricing</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)]">Created At</th>
+                <th className="px-6 py-4 text-xs font-bold text-[var(--text-muted)] text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody className="space-y-0">
               {loading ? (
                 Array(3).fill(0).map((_, i) => (
                   <tr key={i} className="animate-pulse"><td colSpan={6} className="px-6 py-4"><div className="h-8 bg-[var(--bg-default)] rounded-lg w-full" /></td></tr>
                 ))
               ) : paginatedEvents.map((event: any) => (
-                <tr key={event.id} className="hover:bg-red-500/[0.02] transition-colors group">
+                <tr key={event.id} className="hover:bg-[var(--bg-elevated)] transition-colors group">
                   <td className="px-6 py-4">
                     <div className="font-bold text-[var(--text-primary)]">{event.title}</div>
                     <div className="text-xs text-[var(--text-muted)] font-mono">#{event.id}</div>
                   </td>
                   <td className="px-6 py-4">
-                    <span className="text-[10px] font-black uppercase px-2 py-1 bg-red-500/10 text-red-500 rounded-lg">
+                    <span className="text-sm" style={{ color: "var(--text-muted)" }}>
                       {event.category}
                     </span>
                   </td>
@@ -236,14 +291,14 @@ export default function AdminEventsPage() {
                         {new Date(event.event_date).toLocaleDateString()}
                         {event.end_date && ` - ${new Date(event.end_date).toLocaleDateString()}`}
                       </div>
-                      <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+                      <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                         <MapPin className="h-3 w-3" /> {event.area_name}
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex flex-col gap-1">
-                      <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md w-fit ${event.price_type === 'free' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                      <span className={`text-xs font-bold px-1.5 py-0.5 rounded-md w-fit ${event.price_type === 'free' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'}`}>
                         {event.price_type}
                       </span>
                       {event.price_type === 'paid' && (
@@ -280,15 +335,20 @@ export default function AdminEventsPage() {
 
       {/* Event Form Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-[var(--bg-elevated)] w-full max-w-3xl rounded-3xl p-8 shadow-2xl border border-[var(--border)] animate-in zoom-in-95 duration-200 overflow-y-auto max-h-[90vh]">
-            <h2 className="text-2xl font-black mb-6" style={{ color: 'var(--text-primary)' }}>
-              {formData.id ? 'Edit Event' : 'Launch New Event'}
-            </h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-[var(--bg-elevated)] w-full max-w-3xl rounded-2xl p-5 sm:p-8 shadow-2xl border border-[var(--border)] animate-in zoom-in-95 duration-200 overflow-y-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh]">
+            <div className="flex items-center justify-between gap-2 mb-5 sm:mb-6">
+              <h2 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                {formData.id ? 'Edit Event' : 'Launch New Event'}
+              </h2>
+              <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close" className="p-2 rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-default)]">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Event Title</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Event Title</label>
                 <input
                   required
                   value={formData.title}
@@ -299,7 +359,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Category</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Category</label>
                 <select
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
@@ -314,7 +374,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Start Date</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Start Date</label>
                 <input
                   required
                   type="date"
@@ -325,7 +385,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">End Date (Optional)</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">End Date (Optional)</label>
                 <input
                   type="date"
                   value={formData.end_date || ""}
@@ -335,7 +395,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Area Name (Thana)</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Area Name (Thana)</label>
                 <select
                   required
                   value={formData.area_name ?? DHAKA_THANAS[0]}
@@ -348,7 +408,7 @@ export default function AdminEventsPage() {
                 </select>
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Description</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Description</label>
                 <textarea
                   required
                   rows={3}
@@ -360,7 +420,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Price Type</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Price Type</label>
                 <select
                   value={formData.price_type}
                   onChange={(e) => setFormData({ ...formData, price_type: e.target.value })}
@@ -372,7 +432,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Amount (BDT)</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Amount (BDT)</label>
                 <input
                   type="number"
                   disabled={formData.price_type === 'free'}
@@ -384,7 +444,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Organiser Name</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Organiser Name</label>
                 <input
                   value={formData.organiser_name ?? ""}
                   onChange={(e) => setFormData({ ...formData, organiser_name: e.target.value })}
@@ -394,7 +454,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">Cover Image URL</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">Cover Image URL</label>
                 <input
                   value={formData.cover_image_url ?? ""}
                   onChange={(e) => setFormData({ ...formData, cover_image_url: e.target.value })}
@@ -404,7 +464,7 @@ export default function AdminEventsPage() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">External Ticket URL</label>
+                <label className="text-xs font-bold text-[var(--text-muted)]">External Ticket URL</label>
                 <input
                   value={formData.ticket_url ?? ""}
                   onChange={(e) => setFormData({ ...formData, ticket_url: e.target.value })}
@@ -413,9 +473,9 @@ export default function AdminEventsPage() {
                 />
               </div>
 
-              <div className="flex gap-4 md:col-span-2 pt-6">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 px-6 py-4 rounded-2xl border border-[var(--border)] font-black uppercase tracking-widest text-xs hover:bg-[var(--bg-default)] transition-all">Cancel</button>
-                <button type="submit" className="flex-1 px-6 py-4 rounded-2xl bg-red-500 text-white font-black uppercase tracking-widest text-xs shadow-lg shadow-red-500/20 hover:bg-red-600 transition-all">Save {formData.id ? 'Changes' : 'Event'}</button>
+              <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 md:col-span-2 pt-4 sm:pt-6">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 px-5 py-3 sm:px-6 sm:py-4 rounded-2xl border border-[var(--border)] font-bold text-xs hover:bg-[var(--bg-default)] transition-all">Cancel</button>
+                <button type="submit" className="flex-1 px-5 py-3 sm:px-6 sm:py-4 rounded-2xl bg-red-500 text-white font-bold text-xs hover:bg-red-600 transition-all">Save {formData.id ? 'Changes' : 'Event'}</button>
               </div>
             </form>
           </div>

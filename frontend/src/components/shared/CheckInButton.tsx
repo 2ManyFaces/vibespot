@@ -1,9 +1,9 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { MapPin, Loader2, CheckCircle2, Clock } from 'lucide-react';
-import axios from 'axios';
+import { MapPin, Loader2, Clock } from 'lucide-react';
 import Cookies from 'js-cookie';
 
 interface CheckInButtonProps {
@@ -46,11 +46,14 @@ export default function CheckInButton({ placeId, eventId }: CheckInButtonProps) 
 
     try {
       const params = placeId ? `place_id=${placeId}` : `event_id=${eventId}`;
-      const res = await axios.get(`http://localhost:8000/api/check-ins/status?${params}`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const res = await fetch(`${API_URL}/check-ins/status?${params}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       });
-      if (res.data.status === 'success') {
-        setVenueLastCheckIn(res.data.last_check_in_at);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === 'success') {
+          setVenueLastCheckIn(data.last_check_in_at);
+        }
       }
     } catch (error) {
       console.error('Failed to fetch check-in status:', error);
@@ -92,59 +95,59 @@ export default function CheckInButton({ placeId, eventId }: CheckInButtonProps) 
     const token = Cookies.get('auth_token');
 
     try {
-      await axios.post('http://localhost:8000/api/check-ins', 
-        { place_id: placeId, event_id: eventId },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      
-      // Update local last check-in time for this venue
+      const res = await fetch(`${API_URL}/check-ins`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ place_id: placeId, event_id: eventId }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        if (errData.message) alert(errData.message);
+        return;
+      }
+
       const now = new Date().toISOString();
       setVenueLastCheckIn(now);
       setCanCheckIn(false);
       setTimeLeft("23h 59m 59s");
       window.dispatchEvent(new CustomEvent('refresh-notifications'));
-      
-    } catch (error: any) {
+    } catch (error) {
       console.error('Check-in failed:', error);
-      if (error.response?.data?.message) {
-        alert(error.response.data.message);
-      }
     } finally {
       setIsLoading(false);
     }
   };
 
+  if (role === 'admin') return null;
+
   if (!canCheckIn && timeLeft) {
     return (
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-slate-100 text-slate-500 border border-slate-200 font-bold cursor-not-allowed opacity-80">
-          <Clock className="h-5 w-5" />
-          Next Check-in in {timeLeft}
-        </div>
-        <p className="text-[10px] text-center font-bold text-slate-400 uppercase tracking-widest">24h Cooldown Active</p>
+      <div className="rounded-2xl px-5 py-4 text-center" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+        <p className="inline-flex items-center gap-2 font-medium" style={{ color: 'var(--text-primary)' }}>
+          <Clock className="h-4 w-4" aria-hidden /> Checked in
+        </p>
+        <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>You can check in again in {timeLeft}</p>
       </div>
     );
   }
-
-  if (role === 'admin') return null;
 
   return (
     <button
       onClick={handleCheckIn}
       disabled={isLoading || !canCheckIn}
-      className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold transition-all duration-300 shadow-lg ${
+      className={`flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 font-semibold transition-colors duration-200 ${
         isLoading || !canCheckIn
-          ? 'bg-slate-200 text-slate-500 cursor-not-allowed' 
-          : 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white hover:shadow-emerald-500/30 hover:scale-[1.02] active:scale-[0.98]'
+          ? 'cursor-not-allowed bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+          : 'bg-brand-600 text-white hover:bg-brand-500 active:scale-[0.97]'
       }`}
     >
-      {isLoading ? (
-        <Loader2 className="h-5 w-5 animate-spin" />
-      ) : (
-        <MapPin className="h-5 w-5" />
-      )}
-      {isLoading ? 'Checking in...' : 'Check In'}
+      {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <MapPin className="h-5 w-5" />}
+      {isLoading ? 'Checking in...' : 'Check in here'}
     </button>
   );
 }
-

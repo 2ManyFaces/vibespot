@@ -39,27 +39,31 @@ class ReviewController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'place_id' => 'nullable|exists:places,id',
-            'event_id' => 'nullable|exists:events,id',
+            'place_id' => 'nullable|required_without:event_id|exists:places,id',
+            'event_id' => 'nullable|required_without:place_id|exists:events,id',
             'rating' => 'required|integer|min:1|max:5',
             'body' => 'nullable|string|max:2000',
         ]);
 
         $user = $request->user();
+        $type = $request->place_id ? 'place' : 'event';
+        $entityId = (int) ($request->place_id ?? $request->event_id);
 
         $review = Review::create([
             'user_id' => $user->id,
-            'reviewable_type' => $request->place_id ? 'place' : 'event',
+            'reviewable_type' => $type,
             'place_id' => $request->place_id,
             'event_id' => $request->event_id,
             'rating' => $request->rating,
             'body' => $request->body,
         ]);
 
-        $this->syncRatings($request->place_id ? 'place' : 'event', $request->place_id ?? $request->event_id);
+        Review::syncEntityRatings($type, $entityId);
 
         // Trigger Notification
-        $name = $request->place_id ? Place::find($request->place_id)->name : Event::find($request->event_id)->title;
+        $name = $request->place_id
+            ? Place::whereKey($request->place_id)->value('name')
+            : Event::whereKey($request->event_id)->value('title');
         \App\Models\Notification::create([
             'user_id' => $user->id,
             'type' => 'review',
@@ -94,7 +98,7 @@ class ReviewController extends Controller
             'body' => $request->body,
         ]);
 
-        $this->syncRatings($review->place_id ? 'place' : 'event', $review->place_id ?? $review->event_id);
+        Review::syncEntityRatings($review->place_id ? 'place' : 'event', $review->place_id ?? $review->event_id);
 
         $review->load('user:id,display_name,profile_photo_url');
 
@@ -118,32 +122,11 @@ class ReviewController extends Controller
 
         $review->delete();
 
-        $this->syncRatings($type, $entityId);
+        Review::syncEntityRatings($type, $entityId);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Review deleted successfully'
         ]);
-    }
-
-    private function syncRatings($type, $id)
-    {
-        if ($type === 'place') {
-            $place = Place::find($id);
-            if ($place) {
-                $reviews = Review::where('place_id', $id);
-                $place->average_rating = $reviews->avg('rating') ?: 0;
-                $place->total_reviews = $reviews->count();
-                $place->save();
-            }
-        } else {
-            $event = Event::find($id);
-            if ($event) {
-                $reviews = Review::where('event_id', $id);
-                $event->average_rating = $reviews->avg('rating') ?: 0;
-                $event->total_reviews = $reviews->count();
-                $event->save();
-            }
-        }
     }
 }

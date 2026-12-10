@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from '@/lib/api';
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import Cookies from "js-cookie";
 
@@ -48,13 +49,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       try {
         const [userRes, wishlistRes] = await Promise.all([
-          fetch("http://localhost:8000/api/auth/me", {
+          fetch(`${API_URL}/auth/me`, {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/json",
             },
           }),
-          fetch("http://localhost:8000/api/wishlist/ids", {
+          fetch(`${API_URL}/wishlist/ids`, {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/json",
@@ -101,7 +102,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     
     // Optional: Call strictly backend logout to invalidate token
     if (token) {
-      fetch("http://localhost:8000/api/auth/logout", {
+      fetch(`${API_URL}/auth/logout`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,

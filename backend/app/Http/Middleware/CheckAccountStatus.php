@@ -18,7 +18,7 @@ class CheckAccountStatus
         $user = $request->user();
 
         if ($user && isset($user->is_active) && !$user->is_active) {
-            $user->currentAccessToken()->delete();
+            $user->currentAccessToken()?->delete();
             return response()->json([
                 'status' => 'error',
                 'message' => 'Your account has been deactivated.'
